@@ -737,7 +737,7 @@ const SEED_APPS = [
     req: { sentAt: "23 Nov, 09:15", to: "kavitha.raj@mail.example", verified: "23 Nov, 09:30", expires: "25 Nov, 09:15", reminder: null, expired: true, note: "" },
     items: [item("Loan application form", "form.pdf", "Customer", "Extracted"), item("NRIC (national ID)", "nric.jpg", "Customer", "Extracted"), item("Utility bill", "bill.pdf", "Customer", "Extracted"), item("Latest 3 payslips", "", "—", "Customer yet to upload", { files: [0, 3] }), item("Title deed", "", "—", "Customer yet to upload")] },
   { lan: "LA-2026-00421", name: "Lim Wei Jie", product: "Personal loan", amount: 25000, term: "5 years", source: "External LOS", docs: [3, 4], stage: "Documents pending", checks: ["wait", "wait", "wait"], note: "Customer uploaded utility bill", updated: "40 min ago", branch: "Tampines", agent: "Aisha Tan", email: "weijie.lim@mail.example", mobile: "+65 9000 1234", address: "Blk 17 Bishan Street 22, #08-90, Singapore 570017", nric: "S9112233A" },
-  { lan: "LA-2026-00402", name: "Nurul Izzah Kamal", product: "Vehicle loan", amount: 68000, term: "7 years", source: "CredOps", docs: [4, 4], stage: "Sent for approval", checks: ["ok", "ok", "warn"], note: "1 override", updated: "1 h ago", branch: "Tampines", agent: "Aisha Tan", email: "nurul.k@mail.example", mobile: "+65 9111 2222", address: "Blk 301 Tampines Street 32, #04-10, Singapore 520301", nric: "S9001234B" },
+  { lan: "LA-2026-00402", name: "Nurul Izzah Kamal", product: "Vehicle loan", amount: 68000, term: "7 years", proposedRate: 3.25, source: "CredOps", docs: [4, 4], stage: "Sent for approval", checks: ["ok", "ok", "warn"], note: "1 override", updated: "1 h ago", branch: "Tampines", agent: "Aisha Tan", email: "nurul.k@mail.example", mobile: "+65 9111 2222", address: "Blk 301 Tampines Street 32, #04-10, Singapore 520301", nric: "S9001234B" },
   { lan: "LA-2026-00395", name: "Tan Boon Huat", product: "Personal loan", amount: 30000, term: "4 years", source: "External LOS", docs: [4, 4], stage: "Sent for approval", checks: ["ok", "ok", "ok"], note: "All passed", updated: "3 h ago", branch: "Woodlands", agent: "Daniel Ng", email: "boonhuat.t@mail.example", mobile: "+65 9333 4444", address: "Blk 700 Woodlands Ave 6, #02-15, Singapore 730700", nric: "S7512345C" },
   { lan: "LA-2026-00389", name: "Priya Devi", product: "Home loan", amount: 520000, term: "25 years", source: "CredOps", docs: [6, 6], stage: "Sent for approval", checks: ["ok", "warn", "ok"], note: "1 gap accepted", updated: "1 day ago", branch: "Tampines", agent: "Aisha Tan", email: "priya.devi@mail.example", mobile: "+65 9444 5555", address: "Blk 55 Pasir Ris Drive 1, #12-30, Singapore 510055", nric: "S8200100D" },
   { lan: "LA-2026-00410", name: "Mohd Azlan", product: "Vehicle loan", amount: 92000, term: "7 years", source: "CredOps", docs: [4, 4], stage: "Under review", checks: ["ok", "ok", "bad"], note: "Face match failed", updated: "2 h ago", branch: "Jurong East", agent: "Aisha Tan", email: "azlan.m@mail.example", mobile: "+65 9555 6666", address: "Blk 88 Jurong East Street 13, #04-512, Singapore 600088", nric: "S8700099E" },
@@ -1620,7 +1620,7 @@ function AuditLog() {
 
 
 const STEPS = ["Applicant", "Loan details", "Collateral", "Documents", "Review"];
-const PRODUCT_RULES = { "Personal loan": { rate: 6.5, years: [1, 7], min: 5000, max: 150000, docs: ["Application form", "NRIC", "Payslips"] }, "Home loan": { rate: 4.1, years: [5, 35], min: 100000, max: 2000000, docs: ["Application form", "NRIC", "Utility bill", "Title deed"] }, "Vehicle loan": { rate: 2.9, flat: true, years: [1, 9], min: 20000, max: 300000, docs: ["Application form", "NRIC", "Vehicle quotation"] } };
+const PRODUCT_RULES = { "Personal loan": { rate: 6.5, minRate: 5.0, maxRate: 10.0, years: [1, 7], min: 5000, max: 150000, docs: ["Application form", "NRIC", "Payslips"] }, "Home loan": { rate: 4.1, minRate: 3.0, maxRate: 7.0, years: [5, 35], min: 100000, max: 2000000, docs: ["Application form", "NRIC", "Utility bill", "Title deed"] }, "Vehicle loan": { rate: 2.9, flat: true, minRate: 2.0, maxRate: 5.0, years: [1, 9], min: 20000, max: 300000, docs: ["Application form", "NRIC", "Vehicle quotation"] } };
 function instalment(p, ratePct, years, flat) {
   const n = years * 12;
   if (!p || !n) return 0;
@@ -1632,23 +1632,24 @@ function instalment(p, ratePct, years, flat) {
 function NewApplication() {
   const { go, toast, apps, addApp, openDialog } = useApp();
   const [step, setStep] = useState(0);
-  const [v, setV] = useState({ name: "Hafiz Rahman", idType: "NRIC", idNo: "S9021553J", dob: "1990-02-15", gender: "Male", nat: "Singaporean", mobile: "+65 8899 2210", email: "hafiz.r@mail.example", marital: "Married", addr: "Blk 205 Bedok North Avenue 1, #03-45, Singapore 460205", empType: "Salaried", employer: "Bayfront Digital Pte Ltd", years: "4", income: 7200, other: 0, debts: 1150, product: "Personal loan", purpose: "Home renovation", amount: 18000, tenure: 3, branch: "Tampines", collateral: "None (unsecured)", propAddr: "", portal: true });
+  const [v, setV] = useState({ name: "Hafiz Rahman", idType: "NRIC", idNo: "S9021553J", dob: "1990-02-15", gender: "Male", nat: "Singaporean", mobile: "+65 8899 2210", email: "hafiz.r@mail.example", marital: "Married", addr: "Blk 205 Bedok North Avenue 1, #03-45, Singapore 460205", empType: "Salaried", employer: "Bayfront Digital Pte Ltd", years: "4", income: 7200, other: 0, debts: 1150, product: "Personal loan", purpose: "Home renovation", amount: 18000, tenure: 3, proposedRate: 6.26, branch: "Tampines", collateral: "None (unsecured)", propAddr: "", portal: true });
   const [files, setFiles] = useState({});
   const [savedAt, setSavedAt] = useState("just now");
   const set = (k) => (x) => { setV((s) => ({ ...s, [k]: x })); setSavedAt("just now"); };
   const rule = PRODUCT_RULES[v.product];
-  const emi = instalment(+v.amount, rule.rate, +v.tenure, rule.flat);
+  const emi = instalment(+v.amount, +v.proposedRate || rule.rate, +v.tenure, rule.flat);
   const gross = +v.income + +v.other;
   const tdsr = gross ? ((+v.debts + emi) / gross) * 100 : 0;
   const over = tdsr > 55;
   const amountErr = v.amount < rule.min || v.amount > rule.max ? `Between ${money(rule.min)} and ${money(rule.max)}.` : undefined;
   const tenureErr = v.tenure < rule.years[0] || v.tenure > rule.years[1] ? `Between ${rule.years[0]} and ${rule.years[1]} years.` : undefined;
+  const rateErr = +v.proposedRate < rule.minRate || +v.proposedRate > rule.maxRate ? `Rate must be between ${rule.minRate.toFixed(2)}% and ${rule.maxRate.toFixed(2)}%.` : undefined;
   const F = (label, k, extra = {}) => <Field label={label}><Input value={v[k]} onChange={set(k)} {...extra} /></Field>;
   const S = (label, k, options) => <Field label={label}><Select value={v[k]} onChange={set(k)} options={options} /></Field>;
   const submit = () => {
-    if (amountErr || tenureErr) { setStep(1); toast("Check the loan amount and tenure"); return; }
+    if (amountErr || tenureErr || rateErr) { setStep(1); toast("Check the loan amount, tenure and interest rate"); return; }
     const lan = nextLan(apps);
-    addApp({ lan, name: v.name, product: v.product, amount: +v.amount, term: `${v.tenure} years`, source: "CredOps", docs: [0, rule.docs.length], stage: "Documents pending", checks: ["wait", "wait", "wait"], note: "Documents not requested yet", updated: "Just now", branch: v.branch, agent: "Aisha Tan", email: v.email, mobile: v.mobile, address: v.addr, nric: v.idNo });
+    addApp({ lan, name: v.name, product: v.product, amount: +v.amount, term: `${v.tenure} years`, proposedRate: +v.proposedRate, source: "CredOps", docs: [0, rule.docs.length], stage: "Documents pending", checks: ["wait", "wait", "wait"], note: "Documents not requested yet", updated: "Just now", branch: v.branch, agent: "Aisha Tan", email: v.email, mobile: v.mobile, address: v.addr, nric: v.idNo });
     toast(`${lan} created`); go("S-46", lan); if (v.portal) openDialog("S-47", { lan });
   };
   return (
@@ -1679,7 +1680,7 @@ function NewApplication() {
               <div className="grid g2 mt16">
                 <Field label="Amount (S$)" error={amountErr}><Input type="number" value={v.amount} onChange={set("amount")} /></Field>
                 <Field label="Tenure (years)" error={tenureErr}><Input type="number" value={v.tenure} onChange={set("tenure")} /></Field>
-                {F("Purpose", "purpose")}<Field label="Rate, set by product"><Input readOnly value={`${rule.rate.toFixed(2)}%${rule.flat ? " flat" : ""} per year`} /></Field>{S("Branch", "branch", ["Tampines", "Woodlands", "Jurong East", "HQ"])}
+                {F("Purpose", "purpose")}<Field label={`Interest rate (% p.a.)`} hint={`Allowed range: ${rule.minRate.toFixed(2)}%–${rule.maxRate.toFixed(2)}%`} error={rateErr}><Input type="number" value={v.proposedRate} step="0.01" min={rule.minRate} max={rule.maxRate} onChange={(x) => { set("proposedRate")(x); }} /></Field>{S("Branch", "branch", ["Tampines", "Woodlands", "Jurong East", "HQ"])}
               </div>
             </>}
             {step === 2 && <>
@@ -1698,7 +1699,7 @@ function NewApplication() {
               <p className="xs muted">You can submit now and ask the customer to upload the rest.</p>
             </div>}
             {step === 4 && <>
-              <dl className="kv">{[["Applicant", v.name], ["ID", `${v.idType} ${maskId(v.idNo)}`], ["Product", v.product], ["Amount", money(v.amount)], ["Tenure", v.tenure + " years"], ["Purpose", v.purpose], ["Collateral", v.collateral], ["Documents", `${Object.keys(files).length} of ${rule.docs.length} added`]].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
+              <dl className="kv">{[["Applicant", v.name], ["ID", `${v.idType} ${maskId(v.idNo)}`], ["Product", v.product], ["Amount", money(v.amount)], ["Tenure", v.tenure + " years"], ["Proposed rate", `${(+v.proposedRate).toFixed(2)}% p.a. (allowed ${rule.minRate.toFixed(2)}%–${rule.maxRate.toFixed(2)}%)`], ["Purpose", v.purpose], ["Collateral", v.collateral], ["Documents", `${Object.keys(files).length} of ${rule.docs.length} added`]].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
               <hr className="divider" />
               <ToggleRow label="Send a document request to the customer" desc={`Emails a secure link to ${v.email}. CredOps never emails a password.`} on={v.portal} onChange={set("portal")} />
             </>}
@@ -2225,17 +2226,30 @@ function UploadPhotos() {
   const lookup = (l) => { const k = l.trim().toUpperCase(); const a = allApps.find((x) => x.lan === k); const vv = visits.find((x) => x.lan === k); return a || vv ? { name: a?.name || vv.customer, product: a?.product || "Home loan", address: a?.address || vv.address } : null; };
   const [found, setFound] = useState(() => lookup(startLan) !== null);
   const [visit, setVisit] = useState("Collection visit");
-  const [photos, setPhotos] = useState([["IMG_2041.jpg", "1.3496, 103.7190"], ["IMG_2042.jpg", "1.3497, 103.7188"], ["IMG_2043.jpg", "1.3495, 103.7193"], ["IMG_2044.jpg", null]]);
+  // Primary: exactly 1, GPS required. Secondary: up to 20, GPS optional.
+  const [primary, setPrimary] = useState({ name: "IMG_2041.jpg", geo: "1.3496, 103.7190" });
+  const [secondary, setSecondary] = useState([["IMG_2042.jpg", "1.3497, 103.7188"], ["IMG_2043.jpg", "1.3495, 103.7193"], ["IMG_2044.jpg", null]]);
   const [over, setOver] = useState(false);
-  const [err, setErr] = useState("");
-  const add = (files) => {
+  const [overSec, setOverSec] = useState(false);
+  const [err, setErr] = useState({ primary: "", secondary: "" });
+  const addSecondary = (files) => {
     const all = [...files], ok = all.filter((f) => /\.(jpe?g|heic)$/i.test(f.name));
-    const room = 20 - photos.length;
-    setErr(ok.length < all.length ? "Only JPG and HEIC files can be added." : ok.length > room ? "An upload holds up to 20 images." : "");
-    // Prototype only: real location data is read from photo metadata on the server.
-    setPhotos([...photos, ...ok.slice(0, room).map((f) => [f.name, "1.3496, 103.7191"])]);
+    const room = 20 - secondary.length;
+    setErr({ ...err, secondary: ok.length < all.length ? "Only JPG and HEIC files can be added." : ok.length > room ? `Up to 20 secondary images. ${secondary.length} already added.` : "" });
+    setSecondary([...secondary, ...ok.slice(0, room).map((f) => [f.name, "1.3496, 103.7191"])]);
   };
-  const missing = photos.filter((p) => !p[1]).length;
+  const setPrimaryFile = (files) => {
+    const f = [...files].find((x) => /\.(jpe?g|heic)$/i.test(x.name));
+    if (!f) { setErr({ ...err, primary: "Only JPG and HEIC files are accepted." }); return; }
+    // Prototype: simulate GPS check — files whose name contains "nogps" have no metadata
+    const hasGps = !/nogps/i.test(f.name);
+    if (!hasGps) { setErr({ ...err, primary: "This image has no GPS location data. The primary image must contain valid location metadata." }); return; }
+    setPrimary({ name: f.name, geo: "1.3496, 103.7191" });
+    setErr({ ...err, primary: "" });
+  };
+  const missingGps = secondary.filter((p) => !p[1]).length;
+  const totalCount = (primary ? 1 : 0) + secondary.length;
+  const canSubmit = found && !!primary && !!primary.geo;
   return (
     <>
       <PageHead title="Upload site photos" sub="Add the geotagged photos you captured in your field app." />
@@ -2251,29 +2265,78 @@ function UploadPhotos() {
             <div className="row mt24"><span className="stepdot done">2</span><h2>Type of visit</h2></div>
             <div className="mt12"><Seg block label="Visit type" value={visit} onChange={setVisit} options={["Collection visit", "Pre-approval inspection"]} /></div>
           </section>
+
+          {/* Primary image — exactly 1, GPS required */}
           <section className="card pad">
-            <div className="card-h"><div className="row"><span className="stepdot now">3</span><h2>Photos</h2></div><span className="tag num">{photos.length} of 20</span></div>
-            <label className={`drop${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
-              <Icon name="upload" size={26} /><b>Drop photos here or browse</b><span className="xs muted">JPG or HEIC with location data · up to 20 images</span>
-              <input type="file" multiple accept=".jpg,.jpeg,.heic" aria-label="Choose photos" style={{ position: "absolute", opacity: 0, width: 1 }} onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
+            <div className="card-h">
+              <div className="row"><span className="stepdot now">3</span><h2>Primary image</h2></div>
+              <div className="row gap6"><span className="tag">Required · 1 image</span><Chip tone="warn" style={{ fontSize: 11 }}>GPS metadata required</Chip></div>
+            </div>
+            <p className="sm sub mt8 mb12">The primary image is used for Geo Verification against the registered collateral address. It must contain valid GPS location data.</p>
+            {primary ? (
+              <div className="card pad-sm row wrap gap12">
+                <SiteThumb tone={0} />
+                <div className="grow">
+                  <div className="b sm">{primary.name}</div>
+                  <div className="xs mono muted mt4">{primary.geo}</div>
+                  <Chip tone="ok" style={{ marginTop: 6, fontSize: 11 }}>GPS verified</Chip>
+                </div>
+                <label className="btn btn-secondary btn-sm" style={{ cursor: "pointer", alignSelf: "center" }}>Replace
+                  <input type="file" accept=".jpg,.jpeg,.heic" style={{ position: "absolute", opacity: 0, width: 1 }} onChange={(e) => { setPrimaryFile(e.target.files); e.target.value = ""; }} />
+                </label>
+              </div>
+            ) : (
+              <label className={`drop${over ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); setPrimaryFile(e.dataTransfer.files); }}>
+                <Icon name="pin" size={26} /><b>Drop primary photo here or browse</b><span className="xs muted">JPG or HEIC · must have GPS location data</span>
+                <input type="file" accept=".jpg,.jpeg,.heic" aria-label="Choose primary photo" style={{ position: "absolute", opacity: 0, width: 1 }} onChange={(e) => { setPrimaryFile(e.target.files); e.target.value = ""; }} />
+              </label>
+            )}
+            {err.primary && <p className="errtext mt8" role="alert">{err.primary}</p>}
+          </section>
+
+          {/* Secondary images — up to 20, GPS optional */}
+          <section className="card pad">
+            <div className="card-h">
+              <div className="row"><span className="stepdot">4</span><h2>Secondary images</h2></div>
+              <span className="tag num">{secondary.length} of 20</span>
+            </div>
+            <p className="sm sub mt8 mb12">Additional property evidence photos. GPS metadata is optional for secondary images.</p>
+            <label className={`drop${overSec ? " over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOverSec(true); }} onDragLeave={() => setOverSec(false)} onDrop={(e) => { e.preventDefault(); setOverSec(false); addSecondary(e.dataTransfer.files); }}>
+              <Icon name="upload" size={26} /><b>Drop secondary photos here or browse</b><span className="xs muted">JPG or HEIC · up to 20 images · GPS optional</span>
+              <input type="file" multiple accept=".jpg,.jpeg,.heic" aria-label="Choose secondary photos" style={{ position: "absolute", opacity: 0, width: 1 }} onChange={(e) => { addSecondary(e.target.files); e.target.value = ""; }} />
             </label>
-            {err && <p className="errtext mt8" role="alert">{err}</p>}
+            {err.secondary && <p className="errtext mt8" role="alert">{err.secondary}</p>}
             <div className="grid g4 mt16">
-              {photos.map(([n, geo], i) => (
-                <figure key={n + i} className="card" style={{ margin: 0, padding: 8, borderColor: geo ? "var(--line)" : "var(--amber-line)" }}>
-                  <SiteThumb tone={i} />
-                  <figcaption className="mt8"><div className="row between gap4"><span className="xs sb" style={{ overflowWrap: "anywhere" }}>{n}</span><button type="button" aria-label={`Remove ${n}`} onClick={() => setPhotos(photos.filter((_, j) => j !== i))}><Icon name="x" size={14} /></button></div>
-                    <div className="mt4">{geo ? <span className="xs mono muted">{geo}</span> : <Chip tone="warn">No location</Chip>}</div></figcaption>
+              {secondary.map(([n, geo], i) => (
+                <figure key={n + i} className="card" style={{ margin: 0, padding: 8, borderColor: geo ? "var(--line)" : "var(--line2)" }}>
+                  <SiteThumb tone={i + 1} />
+                  <figcaption className="mt8"><div className="row between gap4"><span className="xs sb" style={{ overflowWrap: "anywhere" }}>{n}</span><button type="button" aria-label={`Remove ${n}`} onClick={() => setSecondary(secondary.filter((_, j) => j !== i))}><Icon name="x" size={14} /></button></div>
+                    <div className="mt4">{geo ? <span className="xs mono muted">{geo}</span> : <Chip tone="neutral" style={{ fontSize: 10 }}>No GPS</Chip>}</div></figcaption>
                 </figure>
               ))}
             </div>
-            {missing > 0 && <div className="banner warn mt16"><Icon name="alert" />{missing} photo{missing > 1 ? "s have" : " has"} no location. It will upload but cannot be verified. Turn on location in your field app and retake it if you can.</div>}
-            <div className="row mt16" style={{ justifyContent: "flex-end" }}><Btn kind="primary" size="lg" icon="upload" disabled={!found || !photos.length} onClick={() => { toast(`${photos.length} photos submitted for ${lan}`); setVisits(visits.map((x) => (x.lan === lan.trim().toUpperCase() ? { ...x, status: "Uploaded" } : x))); setPhotos([]); if (role === "collector") go("S-29"); }}>Upload {photos.length} photo{photos.length === 1 ? "" : "s"}</Btn></div>
+            {missingGps > 0 && <div className="banner mt12"><Icon name="alert" />{missingGps} secondary photo{missingGps > 1 ? "s have" : " has"} no GPS data. These are stored as supporting evidence only and cannot be used for geo verification.</div>}
           </section>
+
+          <div className="row between" style={{ padding: "0 0 24px" }}>
+            <span className="sm sub">{totalCount} of 21 total photos ({primary ? "1 primary" : "no primary"} + {secondary.length} secondary)</span>
+            <Btn kind="primary" size="lg" icon="upload" disabled={!canSubmit} onClick={() => { toast(`${totalCount} photos submitted for ${lan}`); setVisits(visits.map((x) => (x.lan === lan.trim().toUpperCase() ? { ...x, status: "Uploaded" } : x))); setSecondary([]); setPrimary(null); if (role === "collector") go("S-29"); }}>Submit {totalCount} photo{totalCount === 1 ? "" : "s"}</Btn>
+          </div>
         </div>
         <aside className="card tint pad sticky">
-          <h2>What happens next</h2>
-          <ul className="timeline mt16">{[["image", "We read location, date and time", "From each photo's metadata."], ["pin", "Photos are checked", "Against the loan's property address."], ["users", "Your ops supervisor reviews", "If new photos are needed, you get an email."]].map(([ic, t, s]) => <li key={t}><span className="node"><Icon name={ic} size={13} /></span><div className="sb">{t}</div><div className="xs sub">{s}</div></li>)}</ul>
+          <h2>Primary vs secondary images</h2>
+          <div className="col mt12 gap12">
+            <div className="card pad-sm">
+              <div className="row between"><span className="b sm">Primary image</span><Chip tone="warn">GPS required</Chip></div>
+              <ul className="sm sub mt8" style={{ paddingLeft: 16 }}><li>Exactly 1 required</li><li>Must have GPS coordinates</li><li>Used for Geo Verification</li><li>Checked against collateral address</li></ul>
+            </div>
+            <div className="card pad-sm">
+              <div className="row between"><span className="b sm">Secondary images</span><Chip tone="neutral">GPS optional</Chip></div>
+              <ul className="sm sub mt8" style={{ paddingLeft: 16 }}><li>Up to 20 images</li><li>GPS metadata not required</li><li>Supporting property evidence</li><li>Reviewed by ops supervisor</li></ul>
+            </div>
+          </div>
+          <h2 className="mt16">What happens next</h2>
+          <ul className="timeline mt12">{[["pin", "Primary photo is geo-checked", "Location validated against collateral address."], ["image", "Secondary photos stored", "As supporting property evidence."], ["users", "Ops supervisor reviews", "If new photos are needed, you get an email."]].map(([ic, t, s]) => <li key={t}><span className="node"><Icon name={ic} size={13} /></span><div className="sb">{t}</div><div className="xs sub">{s}</div></li>)}</ul>
         </aside>
       </div>
     </>
@@ -3115,10 +3178,10 @@ function Products() {
 function EditProduct() {
   const { products, setProducts, lan, go, toast } = useApp();
   const existing = products.find((p) => p.name === lan);
-  const [v, setV] = useState(() => existing ? JSON.parse(JSON.stringify(existing)) : { name: "", code: "", status: "Draft", min: 10000, max: 100000, minM: 12, maxM: 60, rate: "5.00% reducing", collateral: "None (unsecured)", agents: [1, 1, 0, 1], tdsr: 55, docs: [d("Loan application form", "Required", "1"), d("NRIC (national ID), front and back", "Required", "1–2")] });
+  const [v, setV] = useState(() => existing ? JSON.parse(JSON.stringify(existing)) : { name: "", code: "", status: "Draft", min: 10000, max: 100000, minM: 12, maxM: 60, minRate: 5.0, maxRate: 10.0, collateral: "None (unsecured)", agents: [1, 1, 0, 1], tdsr: 55, docs: [d("Loan application form", "Required", "1"), d("NRIC (national ID), front and back", "Required", "1–2")] });
   const [tried, setTried] = useState(false);
   const [add, setAdd] = useState("");
-  const errs = { name: !v.name.trim() && "Enter a loan type name.", code: !v.code.trim() && "Enter a short code.", range: v.min >= v.max && "Maximum must be above minimum.", ten: v.minM > v.maxM && "Longest tenure must be at least the shortest." };
+  const errs = { name: !v.name.trim() && "Enter a loan type name.", code: !v.code.trim() && "Enter a short code.", range: v.min >= v.max && "Maximum must be above minimum.", ten: v.minM > v.maxM && "Longest tenure must be at least the shortest.", rateRange: (v.minRate >= v.maxRate) && "Maximum rate must be above minimum rate." };
   const setDoc = (i, p) => setV({ ...v, docs: v.docs.map((x, j) => (j === i ? { ...x, ...p } : x)) });
   const move = (i, dir) => { const a = [...v.docs]; const j = i + dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; setV({ ...v, docs: a }); };
   const save = () => {
@@ -3142,7 +3205,8 @@ function EditProduct() {
               <Field label="Status"><Select value={v.status} onChange={(status) => setV({ ...v, status })} options={["Active", "Draft", "Retired"]} /></Field>
               <Field label="Min amount (S$)" error={e("range")}><Input type="number" value={v.min} onChange={(x) => setV({ ...v, min: +x })} /></Field>
               <Field label="Max amount (S$)"><Input type="number" value={v.max} onChange={(x) => setV({ ...v, max: +x })} /></Field>
-              <Field label="Rate (p.a.)"><Input value={v.rate} onChange={(rate) => setV({ ...v, rate })} /></Field>
+              <Field label="Min interest rate (% p.a.)" error={e("rateRange")} hint="Loan agents cannot propose a rate below this."><Input type="number" value={v.minRate} step="0.01" onChange={(x) => setV({ ...v, minRate: +x })} /></Field>
+              <Field label="Max interest rate (% p.a.)" hint="Loan agents and credit approvers cannot exceed this."><Input type="number" value={v.maxRate} step="0.01" onChange={(x) => setV({ ...v, maxRate: +x })} /></Field>
               <Field label="Min tenure (months)" error={e("ten")}><Input type="number" value={v.minM} onChange={(x) => setV({ ...v, minM: +x })} /></Field>
               <Field label="Max tenure (months)"><Input type="number" value={v.maxM} onChange={(x) => setV({ ...v, maxM: +x })} /></Field>
               <Field label="Collateral"><Select value={v.collateral} onChange={(collateral) => setV({ ...v, collateral })} options={["None (unsecured)", "Residential property", "Vehicle"]} /></Field>
@@ -3697,7 +3761,7 @@ function ApplicationDetail({ forceLan }) {
       <section className="card pad-sm" style={{ marginBottom: 18 }}>
         <ol className="journey" aria-label="Application stage">{["Created", "Documents", "Review", "Credit decision", "Offer", "Disbursement"].map((s, i) => <li key={s} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>{s}</li>)}</ol>
       </section>
-      <Tabs value={tab} onChange={setTab} options={["Overview", "AI Processing", "Applicant", "Loan and collateral", "Activity"]} />
+      <Tabs value={tab} onChange={setTab} options={["Overview", "AI Processing"]} />
       {tab === "Overview" && (
         <div className="split">
           <div className="col gap16">
@@ -3792,10 +3856,16 @@ function ApplicationDetail({ forceLan }) {
           </div>
           <div className="col gap16">
             <section className="card pad">
-              <div className="row"><Avatar name={a.name} size={46} /><div><h2>{a.name}</h2><p className="xs muted">Customer{canAct && !ext && <> · <button type="button" className="b" style={{ color: "var(--g700)" }} onClick={() => setTab("Applicant")}>Edit</button></>}</p></div></div>
-              <dl className="col mt16" style={{ margin: "16px 0 0" }}>
-                <div className="row between"><dt className="sm muted">NRIC</dt><dd className="mono sb" style={{ margin: 0 }}>{nric ? <>{reveal ? nric : maskId(nric)} <button type="button" className="xs b" style={{ color: "var(--g700)", fontFamily: "var(--font)" }} onClick={() => setReveal(!reveal)}>{reveal ? "Hide" : "Reveal"}</button></> : <span className="muted" style={{ fontFamily: "var(--font)" }}>Not entered</span>}</dd></div>
-                {[["Mobile", a.mobile], ["Email", a.email], ["Address", a.address]].map(([k, x]) => <div key={k} className="row between top gap16"><dt className="sm muted">{k}</dt><dd className="sm sb" style={{ margin: 0, textAlign: "right", overflowWrap: "anywhere" }}>{x}</dd></div>)}
+              <div className="card-h"><div className="row"><Avatar name={a.name} size={46} /><div><h2>{a.name}</h2><p className="xs muted">Applicant</p></div></div></div>
+              <dl className="kv mt12">
+                <div><dt>NRIC</dt><dd className="mono sb">{nric ? <>{reveal ? nric : maskId(nric)} <button type="button" className="xs b" style={{ color: "var(--g700)", fontFamily: "var(--font)" }} onClick={() => setReveal(!reveal)}>{reveal ? "Hide" : "Reveal"}</button></> : <span className="muted" style={{ fontFamily: "var(--font)" }}>Not entered</span>}</dd></div>
+                {[["Mobile", a.mobile], ["Email", a.email], ["Address", a.address], ["Employer", a.employer || "From documents"], ["Branch", a.branch]].map(([k, x]) => <div key={k}><dt>{k}</dt><dd style={{ overflowWrap: "anywhere" }}>{x}</dd></div>)}
+              </dl>
+            </section>
+            <section className="card pad">
+              <div className="card-h"><h2>Loan and collateral</h2></div>
+              <dl className="kv mt12">
+                {[["Product", a.product], ["Amount", money(a.amount)], ["Tenure", a.term], ["Source", a.source], ["Loan agent", a.agent], ...(a.decision ? [["Decision", `${a.decision.type} · ${money(a.decision.amount)} · ${a.decision.months} months`]] : []), ...(a.proposedRate ? [["Proposed rate", `${a.proposedRate}% p.a.`]] : [])].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}
               </dl>
             </section>
             {a.portal && (
@@ -3806,7 +3876,7 @@ function ApplicationDetail({ forceLan }) {
                 {canAct && <div className="row wrap mt12"><Btn size="sm" icon="key" onClick={() => setModal("reset")}>Send password reset link</Btn><Btn size="sm" kind={a.portal.status === "Active" ? "danger" : "secondary"} onClick={() => { patchApp(a.lan, { portal: { ...a.portal, status: a.portal.status === "Active" ? "Off" : "Active" } }, `Portal access turned ${a.portal.status === "Active" ? "off" : "on"}`); toast(`Portal access turned ${a.portal.status === "Active" ? "off" : "on"}`); }}>{a.portal.status === "Active" ? "Turn off access" : "Turn on access"}</Btn></div>}
               </section>
             )}
-            {a.log && <section className="card pad"><h2>Activity</h2><ul className="timeline mt12">{a.log.slice(0, 5).map(([ic, t, w], i) => <li key={t + i}><span className="node"><Icon name={ic} size={13} /></span><div className="sb sm">{t}</div><div className="xs muted">{w}</div></li>)}</ul></section>}
+            <section className="card pad"><h2>Activity</h2><ul className="timeline mt12">{(a.log || [["folder", "Application received", a.updated], ["clock", a.note, a.updated]]).map(([ic, t, w], i) => <li key={t + i}><span className="node"><Icon name={ic} size={13} /></span><div className="sb sm">{t}</div><div className="xs muted">{w}</div></li>)}</ul></section>
           </div>
         </div>
       )}
@@ -3921,9 +3991,6 @@ function ApplicationDetail({ forceLan }) {
           </>
         );
       })()}
-      {tab === "Applicant" && <section className="card pad"><dl className="kv">{[["Full name", a.name], ["Mobile", a.mobile], ["Email", a.email], ["Residential address", a.address], ["NRIC", nric ? maskId(nric) : "Not entered"], ["Employer", a.employer || "From documents"], ["Branch", a.branch]].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></section>}
-      {tab === "Loan and collateral" && <section className="card pad"><dl className="kv">{[["Product", a.product], ["Amount", money(a.amount)], ["Tenure", a.term], ["Branch", a.branch], ["Source", a.source], ["Loan agent", a.agent], ...(a.decision ? [["Decision", `${a.decision.type} · ${money(a.decision.amount)} · ${a.decision.months} months`]] : [])].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl></section>}
-      {tab === "Activity" && <section className="card pad"><ul className="timeline">{(a.log || [["folder", "Application received", a.updated], ["clock", a.note, a.updated]]).map(([ic, t, w], i) => <li key={t + i}><span className="node"><Icon name={ic} size={13} /></span><div className="sb">{t}</div><div className="xs muted">{w}</div></li>)}</ul></section>}
       {modal === "send" && (
         <Overlay title="Send for approval" sub={`${a.lan} · ${a.name}`} onClose={() => setModal(null)}
           footer={<><Btn onClick={() => setModal(null)}>Keep working</Btn><Btn kind="primary" icon="send" onClick={() => { setModal(null); patchApp(a.lan, { stage: "Sent for approval", returned: null, note: "Waiting for credit decision" }, `Sent to ${approver}: ${note || "no note"}`); toast(`Sent to ${approver}`); }}>{open ? "Send with open issues" : "Send for approval"}</Btn></>}>
@@ -4048,9 +4115,12 @@ function CustomerRequestEmail() {
 
 function reviewFor(a) {
   if (REVIEWS[a.lan]) return REVIEWS[a.lan];
-  const rate = parseFloat((SEED_PRODUCTS.find((p) => p.name === a.product) || SEED_PRODUCTS[1]).rate);
+  const prod = SEED_PRODUCTS.find((p) => p.name === a.product) || SEED_PRODUCTS[1];
+  const rate = parseFloat(prod.rate);
+  const minRate = PRODUCT_RULES[a.product]?.minRate ?? rate - 2;
+  const maxRate = PRODUCT_RULES[a.product]?.maxRate ?? rate + 2;
   const bad = a.checks.filter((c) => c === "bad").length;
-  return { name: a.name, product: a.product, amount: a.amount, years: parseInt(a.term, 10) || 3, rate, flat: /flat/.test((SEED_PRODUCTS.find((p) => p.name === a.product) || {}).rate || ""), income: Math.round(a.amount / 40) + 4000, employer: "From the application documents", asset: ["Collateral", a.product === "Home loan" ? "Residential property" : "None"], by: a.agent, wait: 2, checks: a.checks, flag: a.note,
+  return { name: a.name, product: a.product, amount: a.amount, years: parseInt(a.term, 10) || 3, rate: a.proposedRate ?? rate, proposedRate: a.proposedRate ?? rate, minRate, maxRate, flat: /flat/.test(prod.rate || ""), income: Math.round(a.amount / 40) + 4000, employer: "From the application documents", asset: ["Collateral", a.product === "Home loan" ? "Residential property" : "None"], by: a.agent, wait: 2, checks: a.checks, flag: a.note,
     summary: bad ? "Some agent checks failed and are still open. Review them before you decide, or send the application back with items to fix." : "Agent checks finished. Review the evidence, then record your decision.",
     evidence: [["scan", "Document Processor", `${docsGot(a)} documents extracted`, "ok", "Done", "S-18"], ["compare", "Document Validation", "Jobs run on this application", a.checks[1], a.checks[1] === "bad" ? "Fail" : "Pass", "S-20"], ["face", "Photo Comparison", "KYC photos compared", a.checks[2], a.checks[2] === "bad" ? "Fail" : "Pass", "S-24"]], docs: ["Loan application form", "NRIC"] };
 }
@@ -4066,11 +4136,11 @@ function ApprovalQueue() {
       <Stats items={[{ label: "Waiting for decision", value: String(queue.length + 6) }, { label: "With agent issues", value: String(withIssues + 0), color: "var(--amber)", note: "Overrides or accepted gaps" }, { label: "Decided this week", value: "34", spark: [3, 8, 12, 19, 24, 29, 34] }]} />
       <div className="stack mt24">
         {queue.map(([lan, r], i) => (
-          <article key={lan} className="rowcard" style={{ gridTemplateColumns: "34px 52px minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1.1fr) auto", padding: 18 }}>
-            <span className="stepdot">{i + 1}</span><Seal checks={r.checks} size={50} />
-            <div><div className="b lg">{r.name}</div><div className="xs muted"><span className="mono">{lan}</span> · from {r.by}</div></div>
-            <div><div className="b num" style={{ fontSize: 18 }}>{money(r.amount)}</div><div className="xs muted">{r.product}</div></div>
-            <div><Chip tone={r.flag === "All passed" ? "ok" : "warn"}>{r.flag}</Chip><div className="row between xs mt8"><span className="muted">Waiting</span><b>{r.wait >= 24 ? "1 day" : r.wait + " h"}</b></div><div className="mt4"><Meter value={(r.wait / 24) * 100} tone={r.wait >= 24 ? "warn" : ""} label="Waiting time against one day" /></div></div>
+          <article key={lan} className="rowcard" style={{ gridTemplateColumns: "34px minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1fr) auto", padding: 18 }}>
+            <span className="stepdot">{i + 1}</span>
+            <div><div className="b lg">{r.name}</div><div className="xs muted"><span className="mono">{lan}</span> · {r.product} · from {r.by}</div></div>
+            <div><div className="b num" style={{ fontSize: 18 }}>{money(r.amount)}</div><div className="xs muted">{r.years * 12} months</div></div>
+            <div><div className="row between xs"><span className="muted">Waiting</span><b>{r.wait >= 24 ? "1 day" : r.wait + " h"}</b></div><div className="mt4"><Meter value={(r.wait / 24) * 100} tone={r.wait >= 24 ? "warn" : ""} label="Waiting time against one day" /></div></div>
             <Btn kind={i === 0 ? "primary" : "secondary"} onClick={() => go("S-27", lan)}>Review<Icon name="arrow" size={15} /></Btn>
           </article>
         ))}
@@ -4184,19 +4254,24 @@ function DecisionDialog({ onClose, lan, mode = "Approve" }) {
   const [m, setM] = useState(mode);
   const [amount, setAmount] = useState(r.amount);
   const [months, setMonths] = useState(r.years * 12);
-  const [rate, setRate] = useState(`${r.rate.toFixed(2)}%${r.flat ? " flat" : ""}`);
+  const [finalRate, setFinalRate] = useState(r.proposedRate ?? r.rate);
+  const [rateModified, setRateModified] = useState(false);
+  const [rateReason, setRateReason] = useState("");
   const [conds, setConds] = useState(m === "Approve with conditions" ? ["Original passport sighted in branch before disbursement"] : []);
   const [cond, setCond] = useState("");
   const [code, setCode] = useState("Insufficient repayment capacity");
   const [note, setNote] = useState("");
   const [tried, setTried] = useState(false);
   const isApprove = m !== "Reject";
+  const rateOutOfRange = isApprove && (+finalRate < r.minRate || +finalRate > r.maxRate);
   const confirm = () => {
     setTried(true);
     if (isApprove && (!amount || !months)) return;
+    if (rateOutOfRange) return;
+    if (rateModified && !rateReason.trim()) return;
     if (m === "Approve with conditions" && !conds.length) return;
     if (!isApprove && !note.trim()) return;
-    const dec = { type: m, amount: +amount, months: +months, rate, conditions: conds, reason: `${code}${note ? ": " + note : ""}`, note, by: "Rajesh Kumar", at: stamp() };
+    const dec = { type: m, amount: +amount, months: +months, rate: `${(+finalRate).toFixed(2)}%${r.flat ? " flat" : ""}`, proposedRate: r.proposedRate, finalRate: +finalRate, rateReason: rateModified ? rateReason : "", conditions: conds, reason: `${code}${note ? ": " + note : ""}`, note, by: "Rajesh Kumar", at: stamp() };
     patchApp(a.lan, { decision: dec, stage: isApprove ? "Approved" : "Rejected", note: isApprove ? "Approved · record the offer" : `Rejected · ${code}` }, `Decision: ${m}`);
     notify("agent", { id: "d" + Date.now(), type: "Credit", icon: isApprove ? "check" : "x", tone: isApprove ? "ok" : "bad", title: `${a.lan} ${isApprove ? "approved" : "rejected"}`, text: isApprove ? `${money(+amount)} over ${months} months · record the offer` : code, when: stamp().slice(-5), day: "Today", to: isApprove ? "S-53" : "S-17", lan: a.lan, unread: true });
     toast(`Decision recorded: ${m.toLowerCase()}`); onClose();
@@ -4208,7 +4283,17 @@ function DecisionDialog({ onClose, lan, mode = "Approve" }) {
         {[["Approve", "As requested"], ["Approve with conditions", "Change terms or add conditions"], ["Reject", "Choose a reason"]].map(([k, s]) => <button type="button" key={k} className="choice" aria-pressed={m === k} onClick={() => setM(k)}><div className="b sm">{k}</div><div className="xs muted">{s}</div></button>)}
       </div>
       <div className="col gap16 mt16">
-        {isApprove && <div className="grid g3"><Field label="Approved amount (S$)" error={tried && !amount ? "Required." : undefined}><Input type="number" value={amount} onChange={(x) => setAmount(+x)} /></Field><Field label="Tenure (months)"><Input type="number" value={months} onChange={(x) => setMonths(+x)} /></Field><Field label="Rate (p.a.)"><Input value={rate} onChange={setRate} /></Field></div>}
+        {isApprove && <>
+          <div className="grid g3">
+            <Field label="Approved amount (S$)" error={tried && !amount ? "Required." : undefined}><Input type="number" value={amount} onChange={(x) => setAmount(+x)} /></Field>
+            <Field label="Tenure (months)"><Input type="number" value={months} onChange={(x) => setMonths(+x)} /></Field>
+            <Field label={`Interest rate (% p.a.)`} hint={`Allowed: ${r.minRate.toFixed(2)}%–${r.maxRate.toFixed(2)}% · Proposed: ${(r.proposedRate ?? r.rate).toFixed(2)}%`} error={tried && rateOutOfRange ? `Rate must be between ${r.minRate.toFixed(2)}% and ${r.maxRate.toFixed(2)}%.` : undefined}>
+              <Input type="number" value={finalRate} step="0.01" min={r.minRate} max={r.maxRate} onChange={(x) => { setFinalRate(+x); setRateModified(+x !== (r.proposedRate ?? r.rate)); }} />
+            </Field>
+          </div>
+          {rateModified && <Field label="Reason for rate change" error={tried && !rateReason.trim() ? "Provide a reason for modifying the proposed rate." : undefined}><input className="input" value={rateReason} onChange={(e) => setRateReason(e.target.value)} placeholder="e.g. Risk-adjusted rate based on credit profile" /></Field>}
+          {r.proposedRate && <div className="banner" style={{ padding: "8px 12px" }}><Icon name="scan" size={14} /><span className="sm">Loan agent proposed <b>{(r.proposedRate).toFixed(2)}%</b>. You can accept or modify it within the allowed range.</span></div>}
+        </>}
         {m === "Approve with conditions" && (
           <div><span className="flabel">Conditions</span>
             <ol className="stack mt8" style={{ listStyle: "none", padding: 0, gap: 6 }}>{conds.map((c, i) => <li key={c} className="card pad-sm row"><span className="stepdot">{i + 1}</span><span className="sm grow">{c}</span><button type="button" className="iconbtn" aria-label={`Remove condition ${i + 1}`} onClick={() => setConds(conds.filter((_, j) => j !== i))}><Icon name="x" size={14} /></button></li>)}</ol>
