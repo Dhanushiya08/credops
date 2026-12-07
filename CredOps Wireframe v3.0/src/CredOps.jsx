@@ -861,10 +861,10 @@ const NAV = {
     ["Insights and compliance", [["Reports", "S-44", "chart"], ["Audit log", "S-12", "history"]]],
   ],
   agent: [
-    ["Loan origination", [["Home", "S-13", "home"], ["Loan applications", "S-14", "folder", ["S-17", "S-48", "S-53"]], ["New application", "S-45", "plus", ["S-46", "S-16"]], ["Upload property images", "S-28", "pin"]]],
+    ["Loan origination", [["Home", "S-13", "home"], ["Loan applications", "S-14", "folder", ["S-17", "S-48", "S-53"]], ["New application", "S-45", "plus", ["S-46", "S-16"]], ["Upload property images", "S-28", "pin"], ["Comparison jobs", "S-22", "compare", ["S-23"]]]],
   ],
   approver: [
-    ["Decisions", [["Approval queue", "S-26", "inbox", ["S-27"]], ["All applications", "S-14", "folder", ["S-17", "S-48"]]]],
+    ["Decisions", [["Approval queue", "S-26", "inbox", ["S-27"]], ["All applications", "S-14", "folder", ["S-17", "S-48"]], ["Comparison jobs", "S-22", "compare"]]],
   ],
   collector: [["Field work", [["My assigned visits", "S-57", "calendar"], ["Upload property images", "S-28", "pin"], ["My uploads", "S-29", "history"]]]],
   supervisor: [
@@ -992,7 +992,6 @@ function StaffShell({ screen, children }) {
           </button>
           <span className="grow" />
           <span className="tag hide-sm"><Icon name="lock" size={12} />Data in Singapore · ap-southeast-1</span>
-          <Bell />
         </div>
         <main className="page" key={screen}>{children}</main>
       </div>
@@ -1178,7 +1177,6 @@ function NewTenant() {
         <aside className="card forest pad sticky">
           <p className="eyebrow">Workspace preview</p>
           <div className="row mt16"><Avatar name={v.legal || "New Lender"} size={48} style={{ borderRadius: 14, background: "var(--lime)" }} /><div className="grow"><div className="b lg">{v.legal || "Lender name"}</div><div className="xs muted">{v.type} · {v.plan}</div></div></div>
-          <div className="glass mono xs mt16" style={{ padding: 10, overflowWrap: "anywhere" }}>app.credops.example/{v.ws || "workspace-id"}</div>
           <div className="col mt16">
             {AGENTS.map(([ic, n], i) => <div key={n} className="row sm" style={{ opacity: on[i] ? 1 : 0.4 }}><Icon name={ic} size={15} /><span className="grow">{n}</span><Icon name={on[i] ? "check" : "x"} size={14} /></div>)}
           </div>
@@ -1866,9 +1864,8 @@ function DvResults() {
   const rows = [["LA-2026-00418", "Siti Aminah binti Rahman", 3, 9, 1, "Address", "bad", "Gaps found", "12:04 today"], ["LA-2026-00389", "Priya Devi", 4, 12, 1, "Employer name", "warn", "Gap accepted", "Yesterday"], ["LA-2026-00421", "Lim Wei Jie", "1 of 3", 2, 0, "", "live", "Waiting for documents", "11:47 today"], ["LA-2026-00402", "Nurul Izzah Kamal", 3, 11, 0, "", "ok", "All matched", "19 Nov"], ["LA-2026-00395", "Tan Boon Huat", 3, 9, 0, "", "ok", "All matched", "19 Nov"]];
   return (
     <>
-      <PageHead title="Document Validation" sub="Each block below is one compared field, so differences stand out." actions={<>{meta?.returnTab === "AI Processing" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>Back to AI Processing</Btn>}{role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-23")}>New comparison job</Btn>}</>} />
+      <PageHead title="Document Validation" sub="Field-level comparison results for applications that have both documents ready." actions={<>{meta?.returnTab === "AI Processing" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>Back to AI Processing</Btn>}{role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-23")}>New comparison job</Btn>}</>} />
       <ReadOnlyNote />
-      <DvTabs value="Results by application" />
       <Stats items={[{ label: "Applications checked", value: "412", note: "30 days" }, { label: "With differences", value: "33", color: "var(--red)", note: "8% of checked" }, { label: "Fields compared", value: "3,408", note: "30 days" }, { label: "Waiting for documents", value: "7" }]} />
       <div className="grid g2 mt16">
         {rows.map(([lan, name, jobs, n, diff, what, tone, label, when]) => (
@@ -2030,14 +2027,109 @@ function DvDetail({ embedded = false }) {
   );
 }
 
+function DvAssignPanel({ a, canAct }) {
+  const ALL_JOBS = [
+    { name: "Address proof check", docB: "NRIC (national ID)", fields: 4 },
+    { name: "Identity details check", docB: "Passport", fields: 3 },
+    { name: "Utility bill address", docB: "Utility bill", fields: 2 },
+    { name: "Collateral owner check", docB: "Property title deed", fields: 3 },
+  ];
+  const isRich = a.lan === "LA-2026-00418";
+  const docsReady = a.checks[1] !== "wait";
+  const [assigned, setAssigned] = useState(isRich ? ["Address proof check", "Identity details check"] : []);
+  const [drawer, setDrawer] = useState(false);
+  const [selJob, setSelJob] = useState(0);
+  const unassigned = ALL_JOBS.filter((j) => !assigned.includes(j.name));
+  const assignJob = (name) => setAssigned((prev) => prev.includes(name) ? prev : [...prev, name]);
+  const statusFor = (name) => {
+    if (!docsReady) return { tone: "neutral", label: "Waiting for documents" };
+    if (isRich && name === "Address proof check") return { tone: "bad", label: "1 mismatch" };
+    return { tone: "ok", label: "Match" };
+  };
+  const jobCount = assigned.length;
+  const subText = jobCount === 0
+    ? "No comparison jobs assigned."
+    : jobCount + " job" + (jobCount > 1 ? "s" : "") + " assigned" + (docsReady ? " · validation complete." : " · starts automatically when documents are ready.");
+  return (
+    <>
+      <div className="row between" style={{ marginBottom: 16 }}>
+        <div>
+          <h2>Document Validation</h2>
+          <p className="xs muted mt4">{subText}</p>
+        </div>
+        {canAct && <Btn icon="plus" onClick={() => setDrawer(true)}>{jobCount === 0 ? "Assign comparison job" : "Assign another"}</Btn>}
+      </div>
+      {jobCount === 0 ? (
+        <div className="card pad" style={{ textAlign: "center", padding: "40px 24px", borderStyle: "dashed" }}>
+          <Icon name="compare" size={36} style={{ color: "var(--ink3)" }} />
+          <p className="b mt12">No comparison jobs assigned</p>
+          <p className="xs muted mt8" style={{ maxWidth: 360, margin: "8px auto 0" }}>Assign a comparison job to automatically validate field data between this application&#39;s documents.</p>
+          {canAct && <div className="row" style={{ justifyContent: "center", marginTop: 20 }}><Btn kind="primary" icon="plus" onClick={() => setDrawer(true)}>Assign comparison job</Btn></div>}
+        </div>
+      ) : (
+        <>
+          <div className="col gap8" style={{ marginBottom: 20 }}>
+            {assigned.map((name, i) => {
+              const job = ALL_JOBS.find((j) => j.name === name);
+              const { tone, label } = statusFor(name);
+              return (
+                <button key={name} type="button" className={"card pad lift" + (selJob === i && docsReady ? " tint" : "")}
+                  onClick={() => docsReady && setSelJob(i)}>
+                  <div className="row between">
+                    <div className="row gap8"><Icon name="compare" size={15} /><span className="b sm">{name}</span></div>
+                    <Chip tone={tone}>{label}</Chip>
+                  </div>
+                  <div className="row mt8 gap6">
+                    <div className="card tint pad-sm sm sb" style={{ flex: 1 }}>Loan application form</div>
+                    <Icon name="compare" size={16} style={{ color: "var(--g600)", flexShrink: 0 }} />
+                    <div className="card tint pad-sm sm sb" style={{ flex: 1 }}>{job && job.docB}</div>
+                  </div>
+                  {docsReady
+                    ? <span className="xs muted mt8" style={{ display: "block" }}>{job && job.fields} field pairs · click to view results</span>
+                    : <div className="banner mt8"><Icon name="clock" size={13} /><span className="xs muted">Validation starts automatically once both documents are uploaded and extracted.</span></div>}
+                </button>
+              );
+            })}
+          </div>
+          {docsReady && (
+            <>
+              <div className="card pad-sm" style={{ marginBottom: 16, background: "var(--g50)", border: "1px solid var(--g200)" }}>
+                <span className="xs muted">Showing results for: <b>{assigned[selJob]}</b></span>
+              </div>
+              <DvDetail embedded />
+            </>
+          )}
+        </>
+      )}
+      {drawer && (
+        <Overlay variant="drawer" title="Assign comparison job" sub={a.lan + " · " + a.name + ". Validation starts automatically when both documents are ready."} onClose={() => setDrawer(false)}>
+          {unassigned.length === 0
+            ? <p className="sm muted pad">All available comparison jobs are already assigned to this application.</p>
+            : <div className="col gap12">
+                <div className="banner"><Icon name="spark" /><div className="sm">Validation runs automatically once both documents are extracted. No manual run is needed.</div></div>
+                {unassigned.map((job) => (
+                  <div key={job.name} className="card pad row between" style={{ alignItems: "flex-start" }}>
+                    <div>
+                      <div className="b sm">{job.name}</div>
+                      <div className="xs muted mt4">Loan application form ↔ {job.docB} · {job.fields} field pairs</div>
+                    </div>
+                    <Btn size="sm" kind="primary" onClick={() => assignJob(job.name)}>Assign</Btn>
+                  </div>
+                ))}
+              </div>}
+        </Overlay>
+      )}
+    </>
+  );
+}
+
 function DvJobs() {
   const { go, role } = useApp();
   const jobs = [["Address proof check", "NRIC (national ID)", 4, 412, 33], ["Identity details check", "Passport", 3, 96, 2], ["Utility bill address", "Utility bill", 2, 380, 42], ["Collateral owner check", "Property title deed", 3, 58, 3]];
   return (
     <>
-      <PageHead title="Document Validation" sub="A comparison job is a saved rule. It runs on every application that has both documents." actions={role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-23")}>New comparison job</Btn>} />
+      <PageHead title="Comparison jobs" sub="A comparison job is a saved rule. It runs on every application that has both documents." actions={role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-23")}>New comparison job</Btn>} />
       <ReadOnlyNote />
-      <DvTabs value="Comparison jobs" />
       <div className="grid g2">
         {jobs.map(([name, b, fields, checked, diff]) => {
           const rate = Math.round((diff / checked) * 100);
@@ -2047,7 +2139,7 @@ function DvJobs() {
               <div className="row"><div className="card tint pad-sm grow sm sb">Loan application form</div><span style={{ color: "var(--g600)", textAlign: "center" }}><Icon name="compare" size={22} /></span><div className="card tint pad-sm grow sm sb">{b}</div></div>
               <div className="row between mt16">
                 <div className="row gap16"><Ring value={rate * 5} size={62} tone={rate >= 8 ? "#d98e04" : "var(--g600)"} label={`Difference rate ${rate} percent`}>{rate}%</Ring><div><div className="b num">{diff} with differences</div><div className="xs muted">of {checked} applications checked in 30 days · {fields} field pairs</div></div></div>
-                {role === "agent" && <Btn size="sm" icon="edit" onClick={() => go("S-23")}>Edit</Btn>}
+                {role === "agent" && <Btn size="sm" icon="edit" onClick={() => go("S-23", undefined, undefined, { jobName: name, jobB: b })}>Edit</Btn>}
               </div>
             </article>
           );
@@ -2059,21 +2151,22 @@ function DvJobs() {
 }
 
 function NewJob() {
-  const { go, role, toast } = useApp();
-  const [step, setStep] = useState(2);
-  const [name, setName] = useState("Address proof check");
-  const [docB, setDocB] = useState("NRIC (national ID)");
+  const { go, role, toast, meta } = useApp();
+  const editing = !!meta?.jobName;
+  const [step, setStep] = useState(editing ? 2 : 0);
+  const [name, setName] = useState(meta?.jobName || "Address proof check");
+  const [docB, setDocB] = useState(meta?.jobB || "NRIC (national ID)");
   const [runOn, setRunOn] = useState("auto");
   const [lanPick, setLanPick] = useState("LA-2026-00418");
   const A = ["Applicant name", "NRIC no.", "Date of birth", "Residential address", "Property address", "Gender", "Employer"];
   const B = ["Full name", "ID number", "Date of birth", "Address", "Gender"];
-  const [pairs, setPairs] = useState([{ on: true, a: A[0], b: B[0], rule: "Fuzzy", ai: true }, { on: true, a: A[1], b: B[1], rule: "Exact", ai: true }, { on: true, a: A[2], b: B[2], rule: "Exact", ai: true }, { on: true, a: A[3], b: B[3], rule: "Smart address", ai: true }, { on: false, a: A[5], b: B[4], rule: "Exact", ai: true }]);
+  const [pairs, setPairs] = useState([{ on: true, a: A[0], b: B[0], rule: "Fuzzy", ai: true }, { on: true, a: A[1], b: B[1], rule: "Exact", ai: true }, { on: true, a: A[2], b: B[2], rule: "Exact", ai: true }, { on: true, a: A[3], b: B[3], rule: "Fuzzy", ai: true }, { on: false, a: A[5], b: B[4], rule: "Exact", ai: true }]);
   const upd = (i, p) => setPairs(pairs.map((x, j) => (j === i ? { ...x, ...p, ai: "a" in p || "b" in p ? false : x.ai } : x)));
   const count = pairs.filter((p) => p.on).length;
   if (role !== "agent") return <Empty icon="lock" title="Loan agents create comparison jobs">Your role can view results only.</Empty>;
   return (
     <>
-      <PageHead crumbs={[["Document Validation", "S-20"], ["Comparison jobs", "S-22"], ["New"]]} title="Build a comparison job" />
+      <PageHead crumbs={[["Comparison jobs", "S-22"], [editing ? "Edit" : "New"]]} title={editing ? `Edit: ${name}` : "Build a comparison job"} />
       <ol className="journey" style={{ marginBottom: 22 }}>{["Name", "Documents", "Match fields", "Run"].map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""}><button type="button" onClick={() => setStep(i)} className="b">{i + 1}. {s}</button></li>)}</ol>
       <div className="split">
         <section className="card pad">
@@ -2091,7 +2184,7 @@ function NewJob() {
                     <svg width="46" height="12" aria-hidden="true"><circle cx="4" cy="6" r="3.500" fill="var(--g600)" /><path d="M4 6h38" stroke="var(--g600)" strokeWidth="2" strokeDasharray={p.rule === "Exact" ? "0" : "5 3"} /><circle cx="42" cy="6" r="3.500" fill="var(--g600)" /></svg>
                     <select className="input grow" aria-label="Field in document B" value={p.b} onChange={(e) => upd(i, { b: e.target.value })}>{B.map((x) => <option key={x}>{x}</option>)}</select>
                   </div>
-                  <div className="row wrap between mt8"><Seg label="Match rule" value={p.rule} onChange={(rule) => upd(i, { rule })} options={["Exact", "Fuzzy", "Smart address"]} />{p.ai && <span className="tag"><Icon name="spark" size={11} />Suggested</span>}</div>
+                  <div className="row wrap mt8"><Seg label="Match rule" value={p.rule} onChange={(rule) => upd(i, { rule })} options={["Exact", "Fuzzy"]} /></div>
                 </div>
               ))}
             </div>
@@ -2102,14 +2195,14 @@ function NewJob() {
             <button type="button" className="choice" aria-pressed={runOn === "once"} onClick={() => setRunOn("once")}><div className="b">Run once</div><div className="sm sub">On one application you choose.</div></button>
             {runOn === "once" && <Field label="Loan application number"><Select value={lanPick} onChange={setLanPick} options={SEED_APPS.map((a) => a.lan)} /></Field>}
           </div>}
-          <div className="row between mt24"><Btn icon="chevL" disabled={!step} onClick={() => setStep(step - 1)}>Back</Btn>
-            {step < 3 ? <Btn kind="primary" onClick={() => setStep(step + 1)}>Continue<Icon name="arrow" size={15} /></Btn> : <Btn kind="primary" disabled={!count || !name} onClick={() => { toast(`“${name}” saved and running`); go("S-22"); }}>Save and run</Btn>}</div>
+          <div className="row between mt24"><div className="row gap6"><Btn icon="chevL" disabled={!step} onClick={() => setStep(step - 1)}>Back</Btn><Btn kind="ghost" onClick={() => go("S-22")}>Cancel</Btn></div>
+            {step < 3 ? <Btn kind="primary" onClick={() => setStep(step + 1)}>Continue<Icon name="arrow" size={15} /></Btn> : <Btn kind="primary" disabled={!count || !name} onClick={() => { toast(`“${name}” saved and running`); go("S-22"); }}>{editing ? "Save changes" : "Save and run"}</Btn>}</div>
         </section>
         <aside className="card forest pad sticky">
           <p className="eyebrow">Rule in plain words</p>
           <p className="lg sb mt12" style={{ lineHeight: 1.65 }}>Compare <span style={{ color: "var(--lime)" }}>{count} field{count === 1 ? "" : "s"}</span> between the <span style={{ color: "var(--lime)" }}>loan application form</span> and the <span style={{ color: "var(--lime)" }}>{docB}</span>, {runOn === "auto" ? "on every application with both." : `once on ${lanPick}.`}</p>
           <hr className="divider" style={{ background: "rgba(255,255,255,.18)" }} />
-          <p className="sm sub"><b>Exact</b>: every character must be the same.<br /><b>Fuzzy</b>: ignores case, spacing and abbreviations; needs 90% similarity.<br /><b>Smart address</b>: understands St and Street, S( ) and Singapore.</p>
+          <p className="sm sub"><b>Exact</b>: every character must be the same.<br /><b>Fuzzy</b>: ignores case, spacing and abbreviations; needs 90% similarity.</p>
         </aside>
       </div>
     </>
@@ -3302,120 +3395,205 @@ const expiryLabel = (hours) => {
 const docsGot = (a) => (a.items ? a.items.filter((x) => ["Received", "Extracted", "Processing"].includes(x.status)).length : a.docs[0]);
 const docsTotal = (a) => (a.items ? a.items.length : a.docs[1]);
 
+function DonutChart({ segments, total, size = 148 }) {
+  const cx = size / 2, cy = size / 2;
+  const r = size * 0.4;
+  const sw = size * 0.155;
+  const c = 2 * Math.PI * r;
+  let cum = 0;
+  const paths = segments.map((seg) => {
+    const pct = seg.value / (total || 1);
+    const dash = Math.max(0, pct * c - 1.5);
+    const offset = -(cum * c);
+    cum += pct;
+    return { ...seg, dash, offset };
+  });
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flexShrink: 0 }} aria-hidden="true">
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--n200)" strokeWidth={sw} />
+      {paths.map((p, i) => (
+        <circle key={i} cx={cx} cy={cy} r={r} fill="none"
+          stroke={p.color} strokeWidth={sw}
+          strokeDasharray={`${p.dash} ${c}`}
+          strokeDashoffset={p.offset}
+          transform={`rotate(-90 ${cx} ${cy})`}
+          strokeLinecap="butt"
+        />
+      ))}
+      <text x={cx} y={cy + 1} textAnchor="middle" dominantBaseline="central"
+        style={{ fontSize: size * 0.165, fontWeight: 800, fill: "var(--ink)", fontFamily: "inherit" }}>
+        {total}
+      </text>
+    </svg>
+  );
+}
+
 function LoanHome() {
-  const { go, apps } = useApp();
-  const open = apps.filter((a) => !["Disbursed", "Rejected", "Withdrawn", "Cancelled", "Expired"].includes(a.stage));
-  const pending = apps.filter((a) => ["Documents pending", "Under review"].includes(a.stage));
-  const approved = apps.filter((a) => ["Approved", "Offer sent", "Disbursed"].includes(a.stage));
-  const funnel = STAGES.slice(0, 5).map((s) => [s, apps.filter((a) => a.stage === s).length]);
-  const stageColors = ["var(--g200)", "var(--g300)", "var(--g400)", "var(--g600)", "var(--g900)"];
-  const byAgent = Object.entries(
-    apps.reduce((acc, a) => { acc[a.agent] = (acc[a.agent] || 0) + 1; return acc; }, {})
-  ).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const maxAgentCount = byAgent.length ? byAgent[0][1] : 1;
+  const { go, apps, role } = useApp();
+  const [dateRange, setDateRange] = useState("This month");
+
+  const myName = ROLES[role]?.user;
+  const firstName = myName ? myName.split(" ")[0] : "there";
+  const myApps = apps.filter((a) => a.agent === myName);
+
+  const ACTIVE_STAGES = ["Draft", "Documents pending", "Under review", "Sent for approval", "Offer sent"];
+  const totalApps = myApps.length;
+  const activeApps = myApps.filter((a) => ACTIVE_STAGES.includes(a.stage)).length;
+  const approvedCount = myApps.filter((a) => a.stage === "Approved").length;
+  const closedCount = myApps.filter((a) => ["Rejected", "Withdrawn", "Cancelled", "Expired"].includes(a.stage)).length;
+
+  const lifecycleStages = [
+    { label: "Draft", stage: "Draft", color: "var(--g200)" },
+    { label: "Docs pending", stage: "Documents pending", color: "var(--g300)" },
+    { label: "Under review", stage: "Under review", color: "var(--g500)" },
+    { label: "Sent for approval", stage: "Sent for approval", color: "var(--g700)" },
+    { label: "Offer stage", stage: "Offer sent", color: "var(--g900)" },
+  ].map((s) => ({ ...s, count: myApps.filter((a) => a.stage === s.stage).length }));
+  const totalLifecycle = lifecycleStages.reduce((s, x) => s + x.count, 0);
+
+  const aiAgents = [
+    { icon: "scan", name: "Document Processor", total: 96, desc: "Files extracted across my applications",
+      items: [{ label: "Completed", value: 82, color: "var(--g600)" }, { label: "Processing", value: 10, color: "var(--amber-solid)" }, { label: "Failed", value: 4, color: "var(--red-solid)" }] },
+    { icon: "filecheck", name: "Document Validation", total: 32, desc: "Validation checks run on my documents",
+      items: [{ label: "Passed", value: 26, color: "var(--g600)" }, { label: "Pending", value: 4, color: "var(--amber-solid)" }, { label: "Failed", value: 2, color: "var(--red-solid)" }] },
+    { icon: "face", name: "Photo Comparison", total: 28, desc: "Face match checks for my applications",
+      items: [{ label: "Passed", value: 24, color: "var(--g600)" }, { label: "Pending", value: 3, color: "var(--amber-solid)" }, { label: "Failed", value: 1, color: "var(--red-solid)" }] },
+    { icon: "pin", name: "Geo Verification", total: 16, desc: "Property location verifications for my cases",
+      items: [{ label: "Passed", value: 12, color: "var(--g600)" }, { label: "Pending", value: 3, color: "var(--amber-solid)" }, { label: "Failed", value: 1, color: "var(--red-solid)" }] },
+  ];
+
+  const productDefs = [
+    { label: "Home loan", color: "var(--g700)" },
+    { label: "Personal loan", color: "var(--g400)" },
+    { label: "Vehicle loan", color: "var(--g200)" },
+  ].map((p) => ({ ...p, value: myApps.filter((a) => a.product === p.label).length }));
+  const totalProducts = productDefs.reduce((s, p) => s + p.value, 0) || 1;
+
   return (
     <>
-      <PageHead title="Good afternoon, Aisha" sub="Operational overview of your loan applications." actions={<Btn kind="primary" icon="plus" onClick={() => go("S-45")}>New loan application</Btn>} />
-      <div className="grid g2" style={{ marginBottom: 20 }}>
-        {/* My Open Applications */}
-        <section className="card forest pad" style={{ padding: 24 }}>
-          <div className="row wrap between top">
-            <div>
-              <p className="eyebrow">My Open Applications</p>
-              <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.1, marginTop: 8 }}>{open.length}</div>
-              <p className="sm sub mt4">Active loan applications</p>
+      <PageHead
+        title={`Good morning, ${firstName}`}
+        sub="Monitor your loan portfolio and automated processing."
+        actions={
+          <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+            <Seg label="Date range" value={dateRange} onChange={setDateRange}
+              options={["This week", "This month", "This quarter", "Custom"].map((v) => ({ value: v, label: v }))} />
+            <Btn kind="primary" icon="plus" onClick={() => go("S-45")}>New application</Btn>
+          </div>
+        }
+      />
+
+      {/* Row 1 — Personal Portfolio KPI Cards */}
+      <div className="grid g4" style={{ marginBottom: 16 }}>
+        {[
+          { icon: "folder", label: "Total applications", value: totalApps, sub: "My assigned applications" },
+          { icon: "list", label: "Active applications", value: activeApps, sub: "Currently in progress" },
+          { icon: "checkCircle", label: "Approved", value: approvedCount, sub: "Credit decision recorded", accent: "var(--g700)", chipTone: "ok" },
+          { icon: "ban", label: "Closed / Rejected", value: String(closedCount).padStart(2, "0"), sub: "No longer active", accent: "var(--red)", chipTone: "bad" },
+        ].map(({ icon, label, value, sub, accent, chipTone }) => (
+          <div key={label} className="card" style={{ padding: "16px 20px" }}>
+            <div className="row between" style={{ alignItems: "flex-start", marginBottom: 10 }}>
+              <p className="eyebrow" style={{ lineHeight: 1.3 }}>{label}</p>
+              <span className={`chip ${chipTone || "neutral"}`} style={{ width: 26, height: 26, padding: 0, justifyContent: "center", flexShrink: 0 }}>
+                <Icon name={icon} size={12} />
+              </span>
             </div>
-            <span className="chip" style={{ background: "var(--lime)", color: "var(--g950)" }}><Icon name="folder" size={12} />Open</span>
+            <div className="num" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: accent || "var(--ink)" }}>{value}</div>
+            <p className="xs sub mt4">{sub}</p>
           </div>
-          <div className="row mt16" style={{ gap: 3, height: 8, borderRadius: 99, overflow: "hidden" }} aria-hidden="true">
-            {funnel.map(([s, n], i) => <span key={s} style={{ flex: n || 0.2, height: "100%", background: stageColors[i] }} />)}
+        ))}
+      </div>
+
+      {/* Row 2 — Application Lifecycle + Loan Product Distribution (side by side) */}
+      <div style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 16, marginBottom: 16 }}>
+        <section className="card pad">
+          <div className="row between" style={{ marginBottom: 16 }}>
+            <div>
+              <h2>Application Lifecycle</h2>
+              <p className="xs sub mt4">{totalLifecycle} of my applications in the pipeline</p>
+            </div>
+            <Btn kind="ghost" size="sm" onClick={() => go("S-14")}>View all<Icon name="arrow" size={13} /></Btn>
           </div>
-          <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0" }}>
-            {funnel.map(([s, n], i) => (
-              <li key={s} className="row sm" style={{ padding: "3px 0" }}>
-                <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: stageColors[i], flexShrink: 0 }} />
-                <span className="grow">{s}</span><b className="num">{n}</b>
-              </li>
+          <div style={{ display: "flex", gap: 3, height: 12, borderRadius: 99, overflow: "hidden", marginBottom: 14 }} role="img" aria-label="My application lifecycle distribution">
+            {lifecycleStages.map(({ label, count, color }) => (
+              <button key={label}
+                style={{ flex: Math.max(count, 0.3), height: "100%", background: color, border: 0, cursor: "pointer", padding: 0 }}
+                onClick={() => go("S-14")}
+                title={`${label}: ${count} application${count === 1 ? "" : "s"}`}
+              />
             ))}
-          </ul>
-          <div className="mt16"><Btn kind="lime" size="sm" onClick={() => go("S-14")}>View all applications<Icon name="arrow" size={13} /></Btn></div>
-        </section>
-
-        {/* Loan Approval Counts */}
-        <section className="card forest pad" style={{ padding: 24 }}>
-          <div className="row wrap between top">
-            <div>
-              <p className="eyebrow">Loan Approval Counts</p>
-              <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.1, marginTop: 8 }}>{approved.length}</div>
-              <p className="sm sub mt4">Approved, offer sent or disbursed</p>
-            </div>
-            <span className="chip" style={{ background: "var(--lime)", color: "var(--g950)" }}><Icon name="check" size={12} />Approved</span>
           </div>
-          <div className="col mt16" style={{ gap: 8 }}>
-            {[["Approved", "ok"], ["Offer sent", "live"], ["Disbursed", "ok"]].map(([s, tone]) => {
-              const cnt = apps.filter((a) => a.stage === s).length;
-              return (
-                <div key={s} className="row between glass" style={{ padding: "10px 14px", borderRadius: 10 }}>
-                  <div className="row gap6"><Chip tone={tone}>{s}</Chip></div>
-                  <span style={{ fontWeight: 800, fontSize: 20, color: "#fff" }}>{cnt}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Pending Applications */}
-        <section className="card forest pad" style={{ padding: 24 }}>
-          <div className="row wrap between top">
-            <div>
-              <p className="eyebrow">Pending Applications</p>
-              <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.1, marginTop: 8 }}>{pending.length}</div>
-              <p className="sm sub mt4">Requiring action or review</p>
-            </div>
-            <span className="chip" style={{ background: "var(--amber-bg)", color: "var(--amber)", border: "1px solid var(--amber-line)" }}><Icon name="clock" size={12} />Pending</span>
-          </div>
-          <div className="col mt16" style={{ gap: 8 }}>
-            {[["Documents pending", "live"], ["Under review", "warn"]].map(([s, tone]) => {
-              const cnt = apps.filter((a) => a.stage === s).length;
-              return (
-                <div key={s} className="row between glass" style={{ padding: "10px 14px", borderRadius: 10 }}>
-                  <div className="row gap6"><Chip tone={tone}>{s}</Chip></div>
-                  <span style={{ fontWeight: 800, fontSize: 20, color: "#fff" }}>{cnt}</span>
-                </div>
-              );
-            })}
-            <div className="row between glass" style={{ padding: "10px 14px", borderRadius: 10 }}>
-              <div className="row gap6"><Chip tone="bad">Returned by credit</Chip></div>
-              <span style={{ fontWeight: 800, fontSize: 20, color: "#fff" }}>{apps.filter((a) => a.returned && a.stage === "Under review").length}</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Applications by Agent */}
-        <section className="card forest pad" style={{ padding: 24 }}>
-          <div className="row wrap between top">
-            <div>
-              <p className="eyebrow">Applications by Agent</p>
-              <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.1, marginTop: 8 }}>{byAgent.length}</div>
-              <p className="sm sub mt4">Active agents with applications</p>
-            </div>
-            <span className="chip" style={{ background: "var(--lime)", color: "var(--g950)" }}><Icon name="users" size={12} />Agents</span>
-          </div>
-          <div className="col mt16" style={{ gap: 10 }}>
-            {byAgent.map(([agent, cnt]) => (
-              <div key={agent} style={{ gap: 8 }}>
-                <div className="row between xs mb4" style={{ marginBottom: 4 }}>
-                  <span style={{ color: "var(--g200)", fontWeight: 600 }}>{agent}</span>
-                  <span style={{ color: "#fff", fontWeight: 800 }}>{cnt}</span>
-                </div>
-                <div style={{ height: 6, borderRadius: 99, background: "rgba(255,255,255,.18)" }}>
-                  <div style={{ height: "100%", borderRadius: 99, background: "var(--lime)", width: `${(cnt / maxAgentCount) * 100}%` }} />
-                </div>
+          <div style={{ display: "flex", gap: 3 }}>
+            {lifecycleStages.map(({ label, count, color }) => (
+              <div key={label} style={{ flex: Math.max(count, 0.3), minWidth: 0, paddingRight: 2 }}>
+                <div style={{ width: 8, height: 8, borderRadius: 2, background: color, marginBottom: 4 }} />
+                <div className="xs" style={{ fontWeight: 600, color: "var(--ink2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
+                <div className="xs num" style={{ color: "var(--ink3)", fontWeight: 700 }}>{count}</div>
               </div>
             ))}
           </div>
         </section>
+
+        <section className="card pad">
+          <h2 style={{ marginBottom: 4 }}>Loan Product Distribution</h2>
+          <p className="xs sub" style={{ marginBottom: 16 }}>My applications by product</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+            <DonutChart segments={productDefs} total={totalProducts} size={130} />
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
+              {productDefs.map(({ label, value, color }) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <span style={{ width: 10, height: 10, borderRadius: 3, background: color, flexShrink: 0 }} />
+                    <span className="sm">{label}</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ fontWeight: 700 }}>{value}</span>
+                    <span className="xs sub">{Math.round(value / totalProducts * 100)}%</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       </div>
+
+      {/* Row 3 — AI Processing Overview */}
+      <section>
+        <div style={{ marginBottom: 12 }}>
+          <h2>AI Processing Overview</h2>
+          <p className="xs sub mt4">Automated verification across my assigned applications</p>
+        </div>
+        <div className="grid g2">
+          {aiAgents.map(({ icon, name, total, desc, items }) => (
+            <div key={name} className="card" style={{ padding: "16px 20px" }}>
+              <div style={{ display: "flex", gap: 12, marginBottom: 14, alignItems: "flex-start" }}>
+                <span style={{ width: 38, height: 38, borderRadius: 10, background: "var(--g50)", border: "1px solid var(--g200)", display: "grid", placeItems: "center", color: "var(--g700)", flexShrink: 0 }}>
+                  <Icon name={icon} size={18} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, lineHeight: 1.3 }}>{name}</div>
+                  <div className="xs sub mt4">{desc}</div>
+                </div>
+                <div className="num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1, flexShrink: 0 }}>{total}</div>
+              </div>
+              <div style={{ display: "flex", height: 7, borderRadius: 99, overflow: "hidden", marginBottom: 10, gap: 2 }}>
+                {items.map(({ label, value, color }) => (
+                  <div key={label} style={{ flex: value, background: color }} aria-hidden="true" />
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+                {items.map(({ label, value, color }) => (
+                  <div key={label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0 }} aria-hidden="true" />
+                    <span className="xs" style={{ color: "var(--ink3)" }}>{label}</span>
+                    <span className="xs num" style={{ fontWeight: 700 }}>{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
@@ -3752,16 +3930,9 @@ function ApplicationDetail({ forceLan }) {
   const canAct = role === "agent";
   const closed = ["Withdrawn", "Cancelled", "Expired"].includes(a.stage);
   const items = a.items || ["Loan application form", "NRIC (national ID)", "Payslips", "Utility bill", "Property title deed", "Passport"].slice(0, a.docs[1]).map((n, i) => item(n, i < a.docs[0] ? "uploaded.pdf" : "", i < a.docs[0] ? (ext ? "External LOS" : "Customer") : "—", i < a.docs[0] ? "Extracted" : "Customer yet to upload"));
-  const open = a.checks.filter((c) => c === "bad").length;
   const at = { Draft: 0, "Documents pending": 1, "Under review": 2, "Sent for approval": 3, Approved: 4, "Offer sent": 4, Disbursed: 6, Rejected: 3, Withdrawn: 1, Cancelled: 1, Expired: 1 }[a.stage];
   const missing = items.filter((x) => x.req && x.status === "Customer yet to upload").length;
-  const results = a.req && !rich && a.stage === "Documents pending"
-    ? [["compare", "Document Validation", "wait", "Waiting", "Runs when both documents are ready", "S-20"], ["face", "Photo Comparison", "wait", "Waiting", "Runs when the KYC photos arrive", "S-24"]]
-    : rich
-      ? [["compare", "Document Validation", "bad", "1 mismatch", "Application vs NRIC: address", "S-21"], ["face", "Photo Comparison", "bad", "Fail", "NRIC 91% · Passport 64%", "S-25"]]
-      : [["compare", "Document Validation", a.checks[1], null, a.note, "S-20"], ["face", "Photo Comparison", a.checks[2], null, a.note, "S-24"]];
-  const word = { ok: "Passed", warn: "Override", bad: "Fail", wait: "Pending" };
-  const nric = a.nric || "";
+  const nric =a.nric || "";
   const accept = (s) => patchApp(a.lan, { suggest: a.suggest.filter((x) => x.k !== s.k), ...(s.k === "nric" ? { nric: s.v } : {}), ...(s.k === "employer" ? { employer: s.v } : {}) }, `Accepted ${s.f} from ${s.src}`);
   const viewData = (it) => (rich ? go("S-19", a.lan) : toast("Extraction detail is available for LA-2026-00418 in this prototype"));
   return (
@@ -3865,23 +4036,6 @@ function ApplicationDetail({ forceLan }) {
                 </div>
               </section>
             )}
-            <section className="card pad">
-              <div className="card-h"><div className="row"><Seal checks={a.checks} size={52} /><div><h2>Assurance</h2><p className="xs muted">{open ? `${open} check${open > 1 ? "s" : ""} failed` : a.note}</p></div></div></div>
-              <div className="grid g3">
-                {results.map(([ic, n, st, label, text, to]) => (
-                  <button type="button" key={n} className="card pad-sm lift" onClick={() => go(to, a.lan)}>
-                    <span className="row between"><Icon name={ic} /><Chip tone={st === "wait" ? "neutral" : st}>{label || word[st]}</Chip></span>
-                    <span className="b mt8" style={{ display: "block" }}>{n}</span><span className="xs muted" style={{ display: "block" }}>{text}</span><span className="xs b mt8" style={{ display: "block", color: "var(--g700)" }}>Open result →</span>
-                  </button>
-                ))}
-                <div className="card pad-sm" style={{ borderStyle: "dashed" }}>
-                  <div className="row between"><Icon name="pin" /><Chip icon="lock">Ops supervisor only</Chip></div>
-                  <div className="b mt8">Geo Verification</div>
-                  <div className="xs muted">{a.visit ? `Visit assigned to ${a.visit.agent} · due ${a.visit.due}.` : "No visit assigned yet."} Results go to the ops supervisor only.</div>
-                  {canAct && <div className="row gap6 mt8"><button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => openDialog("S-50", { lan: a.lan })}>{a.visit ? "Change visit →" : "Assign visit →"}</button><button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => go("S-28", a.lan)}>Upload photos →</button></div>}
-                </div>
-              </div>
-            </section>
           </div>
           <div className="col gap16">
             <section className="card pad">
@@ -3968,10 +4122,7 @@ function ApplicationDetail({ forceLan }) {
               ? <div className="card pad"><div className="row gap12 mb16"><span className="avatar" style={{ width: 40, height: 40, borderRadius: 12 }}><Icon name="scan" /></span><div><h2>Document Processor</h2><p className="xs muted">Extracted data for {a.name}</p></div><Chip tone="neutral">Pending</Chip></div><div className="banner"><Icon name="scan" /><div>Waiting for documents to be uploaded before extraction can run.</div></div></div>
               : <Extraction embedded />
             )}
-            {activeStep === 1 && (a.checks[1] === "wait"
-              ? <div className="card pad"><div className="row gap12 mb16"><span className="avatar" style={{ width: 40, height: 40, borderRadius: 12 }}><Icon name="compare" /></span><div><h2>Document Validation</h2><p className="xs muted">Field comparison for {a.name}</p></div><Chip tone="neutral">Pending</Chip></div><div className="banner"><Icon name="compare" /><div>Waiting for documents to be uploaded before validation can run.</div></div></div>
-              : <DvDetail embedded />
-            )}
+            {activeStep === 1 && <DvAssignPanel a={a} canAct={canAct} />}
             {activeStep === 2 && (a.checks[2] === "wait"
               ? <div className="card pad"><div className="row gap12 mb16"><span className="avatar" style={{ width: 40, height: 40, borderRadius: 12 }}><Icon name="face" /></span><div><h2>Photo Comparison</h2><p className="xs muted">Face match for {a.name}</p></div><Chip tone="neutral">Pending</Chip></div><div className="banner"><Icon name="face" /><div>Waiting for KYC photos to be uploaded before photo comparison can run.</div></div></div>
               : <PcDetail embedded />
