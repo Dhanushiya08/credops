@@ -1579,35 +1579,64 @@ function AuditLog() {
   const { toast } = useApp();
   const [type, setType] = useState("All");
   const [q, setQ] = useState("");
-  const rows = AUDIT.filter((r) => (type === "All" || r[3] === type) && r.join(" ").toLowerCase().includes(q.toLowerCase()));
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const iso = (d) => { const [dd, mon, yy] = d.split(" "); return `${yy}-${String("JanFebMarAprMayJunJulAugSepOctNovDec".indexOf(mon) / 3 + 1).padStart(2, "0")}-${dd.padStart(2, "0")}`; };
+  const rows = AUDIT.filter((r) => (type === "All" || r[3] === type) && r.join(" ").toLowerCase().includes(q.toLowerCase()) && (!from || iso(r[0]) >= from) && (!to || iso(r[0]) <= to));
   const exportCsv = () => {
     const csv = [["Date", "Time", "User", "Type", "Action", "LAN", "Before", "After", "Detail"], ...rows].map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
     download("credops-audit.csv", csv, "text/csv"); toast(`Exported ${rows.length} records`);
   };
   return (
     <>
-      <PageHead title="Audit log" sub="An append-only record of every edit, override, accepted gap, decision, setting change and email." actions={<Btn icon="download" onClick={exportCsv}>Export CSV</Btn>} />
+      <PageHead title="Audit log" sub="An append-only record of every edit, override, accepted gap, decision, setting change and email." actions={<>
+        <label className="row gap6 sm sb">From<input type="date" className="input" style={{ width: 150 }} value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} /></label>
+        <label className="row gap6 sm sb">To<input type="date" className="input" style={{ width: 150 }} value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} /></label>
+        {(from || to) && <Btn kind="ghost" onClick={() => { setFrom(""); setTo(""); }}>Clear dates</Btn>}
+        <Btn icon="download" onClick={exportCsv}>Export CSV</Btn>
+      </>} />
       <div className="row wrap between gap16">
         <Filters label="Event type" value={type} onChange={setType} options={["All", ...Object.keys(AUDIT_ICON)].map((value) => ({ value }))} />
         <input className="input" style={{ width: 260 }} aria-label="Search audit log" placeholder="Search user or LAN" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {!rows.length && <div className="mt16"><Empty title="No records match">Try another event type or search term.</Empty></div>}
-      {[...new Set(rows.map((r) => r[0]))].map((day) => (
-        <section key={day} className="mt24">
-          <p className="eyebrow" style={{ marginBottom: 10 }}>{day}</p>
-          <div className="card pad">
-            <ul className="timeline">
-              {rows.filter((r) => r[0] === day).map(([, time, user, t, action, lan, a, b, detail]) => (
-                <li key={time}>
-                  <span className={`node ${AUDIT_ICON[t][1]}`}><Icon name={AUDIT_ICON[t][0]} size={13} /></span>
-                  <div className="row wrap between"><span><b>{action}</b> {lan !== "—" && <span className="tag mono">{lan}</span>}</span><span className="xs muted num">{time} · {user}</span></div>
-                  <div className="row wrap gap6 mt8"><span className="tag mono" style={{ background: "var(--n50)", borderColor: "var(--line)", color: "var(--ink2)" }}><s>{a}</s></span><Icon name="arrow" size={13} /><span className="tag mono">{b}</span><span className="sm sub">{detail}</span></div>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      ))}
+      {[...new Set(rows.map((r) => r[0]))].map((day) => {
+        const dayRows = rows.filter((r) => r[0] === day);
+        const users = [...new Set(dayRows.map((r) => r[2]))];
+        return (
+          <section key={day} className="card pad mt24" aria-label={day}>
+            <div className="row wrap between" style={{ paddingBottom: 14, borderBottom: "1px solid var(--line)" }}>
+              <h2>{day}</h2>
+              <span className="xs muted">{dayRows.length} {dayRows.length === 1 ? "change" : "changes"} by {users.length} {users.length === 1 ? "person" : "people"}</span>
+            </div>
+            {users.map((user) => {
+              const mine = dayRows.filter((r) => r[2] === user);
+              return (
+                <div key={user} style={{ padding: "16px 0", borderBottom: "1px solid var(--line)" }}>
+                  <div className="row gap12">
+                    <Avatar name={user} size={34} />
+                    <div className="grow"><div className="b">{user}</div><div className="xs muted">{mine.length} {mine.length === 1 ? "change" : "changes"} · last at {mine[0][1]}</div></div>
+                  </div>
+                  <div className="stack mt12" style={{ gap: 8, marginLeft: 46 }}>
+                    {mine.map(([, time, , t, action, lan, a, b, detail]) => (
+                      <div key={time} className="card tint pad-sm">
+                        <div className="row wrap between gap8">
+                          <div className="row gap8"><Chip tone={AUDIT_ICON[t][1] === "warn" ? "warn" : "neutral"}>{t}</Chip><span className="sb">{action}</span></div>
+                          <span className="xs muted num">{time}{lan !== "—" && <> · <span className="mono">{lan}</span></>}</span>
+                        </div>
+                        <div className="row wrap gap8 mt8 sm">
+                          <span className="muted"><s>{a}</s></span><Icon name="arrow" size={13} /><b>{b}</b>
+                          {detail && <span className="sub">· {detail}</span>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        );
+      })}
     </>
   );
 }
