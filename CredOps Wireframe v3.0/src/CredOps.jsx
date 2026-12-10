@@ -1,5 +1,6 @@
 /**
- * CredOps — "Evergreen" product UI, release 1 (screens S-01 to S-34)
+ * CredOps — "Evergreen" product UI. Live release: Super admin + Loan agent, four AI agents
+ * (Document Processing, Document Validation, Photo Comparison, Geo Tagging). See RELEASE SCOPE below.
  * Single-file React design prototype. Dependencies: react, react-dom only.
  * All names, numbers and documents are fictional sample data.
  *
@@ -238,6 +239,7 @@ body{margin:0}
 .co .xfield{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff}
 .co .xfield.sel{border-color:var(--g600);box-shadow:0 0 0 3px color-mix(in srgb, var(--g600) 14%, transparent)}
 .co .xfield.low{background:#fffaf0;border-color:var(--amber-line)}
+.co .dvover{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:12px}
 .co .diff{display:grid;grid-template-columns:minmax(0,1fr) 92px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .co .diffval{padding:9px 12px;border-radius:10px;background:var(--canvas);font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
 .co .diffval mark{background:#ffd3cd;color:#7d180f;border-radius:3px;padding:0 2px;font-weight:600;text-decoration:underline wavy var(--red-solid);text-underline-offset:3px}
@@ -270,6 +272,8 @@ body{margin:0}
   .co .signin{grid-template-columns:minmax(0,1fr)}.co .signin-art{display:none}
   .co .page,.co .topbar{padding-left:16px;padding-right:16px}
   .co .diff{grid-template-columns:minmax(0,1fr)}
+  .co .dvover{grid-template-columns:minmax(0,1fr)}
+  .co .dvover .paper{grid-column:1 !important}
   .co .hide-sm{display:none}
 }
 .co .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:31;min-width:240px;padding:6px;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh3)}
@@ -712,11 +716,11 @@ const SEED_APPS = [
   },
   {
     lan: "LA-2026-00418", name: "Siti Aminah binti Rahman", product: "Home loan", amount: 380000, term: "25 years", source: "CredOps", docs: [5, 6], stage: "Under review", checks: ["warn", "bad", "bad"],
-    note: "Returned by credit", updated: "12 min ago", branch: "Tampines", agent: "Aisha Tan", email: "siti.aminah@mail.example", mobile: "+65 9123 4567",
+    note: "2 checks need attention", updated: "12 min ago", branch: "Tampines", agent: "Aisha Tan", email: "siti.aminah@mail.example", mobile: "+65 9123 4567",
     address: "Blk 12 Tampines Street 11, #05-123, Singapore 521012", nric: "S8812345D",
     returned: { by: "Rajesh Kumar", at: "25 Nov, 10:52", note: "Please resolve both before sending back. Happy to approve once address is confirmed.", items: [{ t: "Get an updated address proof (address differs from NRIC)", to: "S-49" }, { t: "Confirm identity: face match failed at 64% with no override", to: "S-25" }] },
     portal: { status: "Active", verified: "10 Nov, 15:41", consent: "v1.2 · 10 Nov, 15:42", last: "19 Nov, 21:02" },
-    visit: { agent: "Farid Hassan", due: "today" },
+    visit: { agent: "Aisha Tan", due: "today" },
     req: { sentAt: "10 Nov, 14:30", to: "siti.aminah@mail.example", verified: "10 Nov, 15:41", expires: "12 Nov, 14:30", reminder: null, note: "" },
     items: [
       item("Loan application form", "application_form.pdf", "Aisha Tan", "Extracted", { flag: "2 fields to review", received: "10 Nov" }),
@@ -726,7 +730,7 @@ const SEED_APPS = [
       item("Property title deed", "title_deed.pdf", "Aisha Tan", "Processing", { who: "agent", received: "20 Nov" }),
       item("Bank statement (3 months)", "", "—", "Customer yet to upload", { req: false, due: "27 Nov, 11:05", sub: "Requested 25 Nov · due 27 Nov, 11:05" }),
     ],
-    log: [["undo", "Returned by Rajesh Kumar · 2 items to fix", "25 Nov, 10:52"], ["face", "Photo Comparison failed on passport", "20 Nov, 12:05"], ["compare", "Document Validation ran 3 jobs: 1 difference", "20 Nov, 12:04"], ["scan", "Document Processor finished 4 documents", "20 Nov, 12:02"]],
+    log: [["face", "Photo Comparison failed on passport", "20 Nov, 12:05"], ["compare", "Document Validation ran 3 jobs: 1 difference", "20 Nov, 12:04"], ["scan", "Document Processing finished 4 documents", "20 Nov, 12:02"]],
     supportDocs: [
       { name: "Updated utility bill (Tampines)", file: "sp_group_nov2026.pdf", by: "Aisha Tan", uploaded: "26 Nov, 09:15", status: "Extracted", idpStatus: "done", note: "Uploaded to resolve address mismatch flagged by credit team" },
       { name: "Employer letter (income confirmation)", file: "employer_letter_marina.pdf", by: "Aisha Tan", uploaded: "26 Nov, 09:18", status: "Processing", idpStatus: "processing", note: "Sent for extraction. Result expected within a few minutes." },
@@ -751,13 +755,10 @@ const SEED_APPS = [
 
 const SEED_USERS = [
   { n: "Aisha Tan", e: "aisha.tan", r: "Loan agent", b: "Tampines", last: "Active now", s: "Active" },
-  { n: "Rajesh Kumar", e: "rajesh.k", r: "Credit approver", b: "Tampines", last: "2 h ago", s: "Active" },
-  { n: "Farid Hassan", e: "farid.h", r: "Collection agent", b: "Jurong East", last: "Yesterday", s: "Active" },
-  { n: "Mei Ling Wong", e: "meiling.w", r: "Ops supervisor", b: "HQ", last: "10 min ago", s: "Active" },
   { n: "Daniel Ng", e: "daniel.n", r: "Loan agent", b: "Woodlands", last: "Invite expires 28 Nov, 10:15", s: "Invited" },
-  { n: "Grace Sim", e: "grace.s", r: "Credit approver", b: "HQ", last: "3 Oct", s: "Disabled" },
+  { n: "Farid Hassan", e: "farid.h", r: "Loan agent", b: "Jurong East", last: "3 Oct", s: "Disabled" },
   { n: "Kelvin Lau", e: "kelvin.l", r: "Loan agent", b: "Jurong East", last: "Yesterday", s: "Active" },
-  { n: "Nora Abdullah", e: "nora.a", r: "Tenant admin", b: "HQ", last: "Active now", s: "Active" },
+  { n: "Nora Abdullah", e: "nora.a", r: "Super admin", b: "HQ", last: "Active now", s: "Active" },
 ];
 
 const SEED_BRANCHES = [
@@ -781,10 +782,10 @@ const SEED_PRODUCTS = [
 const ALL_DOC_TYPES = ["Loan application form", "NRIC (national ID), front and back", "Passport", "Utility bill", "Property title deed", "Latest 3 payslips", "CPF contribution history (12 months)", "Bank statement (3 months)", "IRAS Notice of Assessment", "Vehicle quotation", "ACRA business profile"];
 
 const SEED_VISITS = [
-  { lan: "LA-2026-00377", customer: "Ahmad Faizal bin Yusof", address: "Blk 456 Jurong West Street 41, #08-210, Singapore 640456", type: "Re-visit", by: "Mei Ling Wong", due: "23 Nov", status: "Overdue", collector: "Farid Hassan" },
-  { lan: "LA-2026-00418", customer: "Siti Aminah binti Rahman", address: "Blk 12 Tampines Street 11, #05-123, Singapore 521012", type: "Pre-approval inspection", by: "Aisha Tan", due: "Today", status: "Due today", collector: "Farid Hassan" },
-  { lan: "LA-2026-00410", customer: "Mohd Azlan", address: "Blk 88 Jurong East Street 13, #04-512, Singapore 600088", type: "Collection visit", by: "Mei Ling Wong", due: "Today", status: "Due today", collector: "Farid Hassan" },
-  { lan: "LA-2026-00351", customer: "Chong Mei Yee", address: "9 Lorong Chuan, Singapore 556745", type: "Collection visit", by: "Mei Ling Wong", due: "17 Nov", status: "Uploaded", collector: "Farid Hassan" },
+  { lan: "LA-2026-00377", customer: "Ahmad Faizal bin Yusof", address: "Blk 456 Jurong West Street 41, #08-210, Singapore 640456", type: "Re-visit", by: "Nora Abdullah", due: "23 Nov", status: "Overdue", collector: "Kelvin Lau" },
+  { lan: "LA-2026-00418", customer: "Siti Aminah binti Rahman", address: "Blk 12 Tampines Street 11, #05-123, Singapore 521012", type: "Pre-approval inspection", by: "Aisha Tan", due: "Today", status: "Due today", collector: "Aisha Tan" },
+  { lan: "LA-2026-00410", customer: "Mohd Azlan", address: "Blk 88 Jurong East Street 13, #04-512, Singapore 600088", type: "Collection visit", by: "Nora Abdullah", due: "Today", status: "Due today", collector: "Kelvin Lau" },
+  { lan: "LA-2026-00351", customer: "Chong Mei Yee", address: "9 Lorong Chuan, Singapore 556745", type: "Collection visit", by: "Nora Abdullah", due: "17 Nov", status: "Uploaded", collector: "Kelvin Lau" },
 ];
 
 const SEED_PORTAL = {
@@ -797,11 +798,7 @@ const SEED_PORTAL = {
 
 const SEED_NOTIFS = {
   agent: [
-    { id: "a1", type: "Credit", icon: "undo", tone: "bad", title: "LA-2026-00418 returned by Rajesh Kumar", text: "2 items to fix: updated address proof, confirm face match", when: "10:52", day: "Today", to: "S-17", lan: "LA-2026-00418", unread: true },
-    { id: "a2", type: "Customer activity", icon: "upload", tone: "ok", title: "Tan Li Ting uploaded 4 files for LA-2026-00427", text: "2 documents still missing · bank statement could not be read", when: "11:09", day: "Today", to: "S-48", lan: "LA-2026-00427", unread: true },
-    { id: "a3", type: "Customer activity", icon: "clock", tone: "warn", title: "Document request link expired for LA-2026-00423", text: "Kavitha Raj · 2 documents still missing · Resend link", when: "09:15", day: "Today", to: "S-17", lan: "LA-2026-00423", unread: true },
-    { id: "a4", type: "AI agents", icon: "face", tone: "bad", title: "Photo Comparison failed for LA-2026-00418", text: "Application photo vs passport scored 64%", when: "08:40", day: "Today", to: "S-25", lan: "LA-2026-00418", unread: true },
-    { id: "a5", type: "Credit", icon: "check", tone: "ok", title: "LA-2026-00366 approved", text: "S$45,000 over 36 months · record the offer", when: "20 Nov", day: "Earlier", to: "S-53", lan: "LA-2026-00366", unread: false },
+    { id: "a4", type: "AI agents", icon: "face", tone: "bad", title: "Photo Comparison failed for LA-2026-00418", text: "Application photo vs passport scored 64%", when: "08:40", day: "Today", to: "S-17", lan: "LA-2026-00418", meta: { tab: "Workflow", step: 2 }, unread: true },
     { id: "a6", type: "Reassignments", icon: "swap", tone: "neutral", title: "LA-2026-00419 reassigned to you by Daniel Ng", text: "Customer moved to Tampines", when: "19 Nov", day: "Earlier", to: "S-14", unread: false },
   ],
   approver: [
@@ -814,22 +811,32 @@ const SEED_NOTIFS = {
     { id: "c2", type: "Visits", icon: "mail", tone: "bad", title: "Re-upload requested for LA-2026-00377", text: "Your supervisor emailed you to retake the photos", when: "18 Nov", day: "Earlier", to: "S-29", unread: true },
   ],
   supervisor: [
-    { id: "s1", type: "AI agents", icon: "pin", tone: "bad", title: "Geo Verification fail: LA-2026-00377", text: "Photos taken about 2.4 km from the property", when: "18 Nov", day: "Earlier", to: "S-31", lan: "LA-2026-00377", unread: true },
+    { id: "s1", type: "AI agents", icon: "pin", tone: "bad", title: "Geo Tagging fail: LA-2026-00377", text: "Photos taken about 2.4 km from the property", when: "18 Nov", day: "Earlier", to: "S-31", lan: "LA-2026-00377", unread: true },
     { id: "s2", type: "AI agents", icon: "pin", tone: "warn", title: "Photos with no location: LA-2026-00340", text: "1 untagged photo in the latest upload", when: "15 Nov", day: "Earlier", to: "S-30", unread: false },
   ],
   admin: [
     { id: "d1", type: "People", icon: "users", tone: "warn", title: "Daniel Ng has not activated their account", text: "Invite link expires 28 Nov, 10:15 · resend it", when: "09:00", day: "Today", to: "S-04", unread: true },
-    { id: "d2", type: "System", icon: "plug", tone: "warn", title: "LOS callback retrying", text: "Photo comparison results for LA-2026-00395", when: "11:30", day: "Today", to: "S-07", unread: true },
-    { id: "d3", type: "System", icon: "shield", tone: "neutral", title: "PDPA notice v1.2 published", text: "Existing customers will be asked to accept again", when: "18 Nov", day: "Earlier", to: "S-43", unread: false },
   ],
   platform: [
     { id: "f1", type: "System", icon: "building", tone: "warn", title: "Harbor Capital is still onboarding", text: "3 setup steps left", when: "10:00", day: "Today", to: "S-02", unread: true },
   ],
 };
 
+/**
+ * RELEASE SCOPE: two live roles, four AI agents.
+ *   Super admin  = everything the tenant admin had, plus read-only result screens for the four agents
+ *                  (Extracted data S-19, Validation S-21, Photo comparison S-25, Geo tagging S-30/S-31).
+ *   Loan agent   = the origination flow S-13 … S-52, plus document types and comparison jobs.
+ *                  Agent results are reached through the end-to-end Workflow tab of an application.
+ * Every other role and screen is kept in the code but hidden. To bring one back, add its role to
+ * ACTIVE_ROLES and/or remove its id from HIDDEN_SCREENS (see section 8). Nothing hidden is deleted.
+ */
+const ACTIVE_ROLES = ["admin", "agent"];
+const FUTURE = { creditApproval: false, customerPortal: false };
+
 const ROLES = {
   platform: { label: "Platform admin", user: "Priya Menon", org: "CredOps platform", home: "S-02" },
-  admin: { label: "Tenant admin", user: "Nora Abdullah", home: "S-40" },
+  admin: { label: "Super admin", user: "Nora Abdullah", home: "S-04" },
   agent: { label: "Loan agent", user: "Aisha Tan", home: "S-13" },
   approver: { label: "Credit approver", user: "Rajesh Kumar", home: "S-26" },
   collector: { label: "Collection agent", user: "Farid Hassan", home: "S-57" },
@@ -837,39 +844,34 @@ const ROLES = {
   customer: { label: "Customer", user: "Siti Aminah", home: "S-32" },
 };
 
-// Every screen a role touches, in the order they meet it. Drives the review navigator.
+// Every screen a live role touches, in the order they meet it. Drives the review navigator.
 const ROLE_FLOWS = {
+  admin: ["S-01", "S-04", "S-35", "S-36", "S-41", "S-42", "S-06", "S-62", "S-08", "S-09", "S-22", "S-10", "S-19", "S-21", "S-25", "S-30", "S-31", "S-44", "S-12", "S-54"],
+  agent: ["S-01", "S-13", "S-14", "S-16", "S-48", "S-17", "S-51", "S-52", "S-08", "S-09", "S-22", "S-23", "S-28", "S-54"],
+  // kept for later: platform, approver, collector, supervisor, customer
   platform: ["S-01", "S-02", "S-03", "S-54", "S-63"],
-  admin: ["S-01", "S-40", "S-04", "S-35", "S-36", "S-37", "S-41", "S-05", "S-42", "S-06", "S-62", "S-07", "S-43", "S-08", "S-09", "S-10", "S-11", "S-44", "S-12", "S-54", "S-39"],
-  agent: ["S-01", "S-13", "S-14", "S-15", "S-45", "S-16", "S-46", "S-47", "S-58", "S-48", "S-17", "S-49", "S-50", "S-51", "S-52", "S-18", "S-19", "S-20", "S-21", "S-22", "S-23", "S-24", "S-25", "S-28", "S-53", "S-54", "S-39"],
-  approver: ["S-01", "S-26", "S-27", "S-55", "S-56", "S-14", "S-15", "S-17", "S-18", "S-19", "S-20", "S-21", "S-22", "S-24", "S-25", "S-54", "S-39"],
+  approver: ["S-01", "S-26", "S-27", "S-55", "S-56", "S-14", "S-15", "S-17", "S-54", "S-39"],
   collector: ["S-01", "S-57", "S-28", "S-29", "S-54", "S-39"],
   supervisor: ["S-01", "S-30", "S-31", "S-50", "S-44", "S-12", "S-54", "S-39"],
   customer: ["S-58", "S-59", "S-60", "S-32", "S-33", "S-34", "S-61", "S-38", "S-01"],
 };
 
-const ROLE_ORDER = ["platform", "admin", "agent", "approver", "collector", "supervisor", "customer"];
+const ROLE_ORDER = ACTIVE_ROLES;
 
-const AGENT_LINKS = [["Document Processor", "S-18", "scan", ["S-19"]], ["Document Validation", "S-20", "compare", ["S-21", "S-22", "S-23"]], ["Photo Comparison", "S-24", "face", ["S-25"]]];
+// The four AI agents, in pipeline order: [name, icon, one-line job]
+const PIPELINE = [["Document Processing", "scan", "Reads each document into structured fields"], ["Document Validation", "compare", "Compares fields across documents"], ["Photo Comparison", "face", "Matches the face on the application and ID photos"], ["Geo Tagging", "pin", "Checks site photos were taken at the property"]];
+
 const NAV = {
-  platform: [["Platform", [["Tenants", "S-02", "building"], ["New tenant", "S-03", "plus"], ["Role management", "S-63", "shield"]]]],
   admin: [
-    ["Setup", [["Workspace setup", "S-40", "rocket"]]],
-    ["Administration", [["Users and roles", "S-04", "users", ["S-35", "S-36", "S-41"]], ["Roles and permissions", "S-05", "shield"], ["Branches", "S-42", "building"]]],
-    ["Lending setup", [["Loan products", "S-06", "tag", ["S-62"]], ["LOS integration", "S-07", "plug"], ["Customer portal", "S-43", "phone"]]],
-    ["Agent configuration", [["Document types", "S-08", "file", ["S-09"]], ["Agent settings", "S-10", "sliders"], ["Email templates", "S-11", "mail"]]],
+    ["Administration", [["Users and roles", "S-04", "users", ["S-35", "S-36", "S-41"]], ["Branches", "S-42", "building"]]],
+    ["Lending setup", [["Loan products", "S-06", "tag", ["S-62"]]]],
+    ["AI agent results", [["Document processing", "S-19", "scan"], ["Document validation", "S-21", "compare"], ["Photo comparison", "S-25", "face"], ["Geo tagging", "S-30", "pin", ["S-31"]]]],
+    ["Agent configuration", [["Document types", "S-08", "file", ["S-09"]], ["Comparison jobs", "S-22", "sliders"], ["Agent settings", "S-10", "sliders"]]],
     ["Insights and compliance", [["Reports", "S-44", "chart"], ["Audit log", "S-12", "history"]]],
   ],
   agent: [
-    ["Loan origination", [["Home", "S-13", "home"], ["Loan applications", "S-14", "folder", ["S-17", "S-48", "S-53"]], ["New application", "S-45", "plus", ["S-46", "S-16"]], ["Upload property images", "S-28", "pin"]]],
-  ],
-  approver: [
-    ["Decisions", [["Approval queue", "S-26", "inbox", ["S-27"]], ["All applications", "S-14", "folder", ["S-17", "S-48"]]]],
-  ],
-  collector: [["Field work", [["My assigned visits", "S-57", "calendar"], ["Upload property images", "S-28", "pin"], ["My uploads", "S-29", "history"]]]],
-  supervisor: [
-    ["Field assurance", [["Geo Verification", "S-30", "pin", ["S-31"]]]],
-    ["Insights and compliance", [["Reports", "S-44", "chart"], ["Audit log", "S-12", "history"]]],
+    ["Loan origination", [["Home", "S-13", "home"], ["Loan applications", "S-14", "folder", ["S-17", "S-48", "S-28"]], ["New application", "S-16", "plus"]]],
+    ["Configuration", [["Document types", "S-08", "file", ["S-09"]], ["Comparison jobs", "S-22", "compare", ["S-23"]]]],
   ],
 };
 
@@ -946,7 +948,7 @@ function StaffShell({ screen, children }) {
   const [palette, setPalette] = useState(false);
   const r = ROLES[role];
   const unread = (notifs[role] || []).filter((x) => x.unread).length;
-  const accountItems = role === "platform" ? [] : [["My profile", "S-39", "user"]];
+  const accountItems = [];
   const account = accountItems.length ? [["Account", accountItems]] : [];
   useEffect(() => {
     const k = (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette(true); } };
@@ -977,7 +979,7 @@ function StaffShell({ screen, children }) {
         </nav>
         <div style={{ marginTop: "auto", paddingTop: 16 }}>
           <div className="row" style={{ padding: 8, borderTop: "1px solid rgba(255,255,255,.12)", paddingTop: 14 }}>
-            <button type="button" className="row grow" style={{ minWidth: 0 }} onClick={() => role !== "platform" && go("S-39")} aria-label={role === "platform" ? r.user : "My profile"}>
+            <button type="button" className="row grow" style={{ minWidth: 0 }} onClick={undefined} aria-label={role === "platform" ? r.user : "My profile"}>
               <Avatar name={r.user} size={34} style={{ background: "var(--lime)", color: "var(--g950)" }} />
               <div className="grow lbl"><div className="sm b">{r.user}</div><div style={{ fontSize: 11, color: "var(--g300)" }}>{r.label}</div></div>
             </button>
@@ -1025,10 +1027,10 @@ function CustomerShell({ screen, children }) {
 /** Banner shown when a role opens an agent screen it may view but not change (FR-CR-04). */
 function ReadOnlyNote() {
   const { role } = useApp();
-  if (role !== "approver") return null;
+  if (role !== "admin") return null;
   return (
     <div className="banner" style={{ marginBottom: 16 }}>
-      <Icon name="eye" /><div><b>Read-only view.</b> Credit approvers can open every result here. Edits, overrides and re-runs stay with the loan agent.</div>
+      <Icon name="eye" /><div><b>Read-only view.</b> Super admins can open every AI agent result. Edits, overrides and re-runs stay with the loan agent.</div>
     </div>
   );
 }
@@ -1091,7 +1093,7 @@ function SignIn() {
         <form style={{ width: "100%", maxWidth: 380 }} onSubmit={submit} noValidate>
           <h1>{forgot ? "Reset your password" : "Welcome back"}</h1>
           <p className="sub mt4">{forgot ? "We email a reset link to the address on your account." : "Choose how you sign in."}</p>
-          <div className="mt24"><Seg block label="Account type" value={who} onChange={pick} options={[{ value: "staff", label: "Lender staff", icon: "building" }, { value: "customer", label: "Loan applicant", icon: "users" }]} /></div>
+          {FUTURE.customerPortal && <div className="mt24"><Seg block label="Account type" value={who} onChange={pick} options={[{ value: "staff", label: "Lender staff", icon: "building" }, { value: "customer", label: "Loan applicant", icon: "users" }]} /></div>}
           <div className="col gap16 mt24">
             <Field label={staff ? "Work email" : "Loan application number (LAN)"} hint={staff ? undefined : "It is in the email that gave you portal access."}>
               <Input value={id} onChange={setId} autoComplete="username" type={staff ? "email" : "text"} className={staff ? "" : "mono"} />
@@ -1105,21 +1107,21 @@ function SignIn() {
                 </div>
               </div>
             )}
-            {staff && !forgot && <Field label="Sign in as (prototype)" hint="Picks the role to explore. In production your account decides."><select className="input" value={asRole} onChange={(e) => { setAsRole(e.target.value); setId({ platform: "priya.menon@credops.example", admin: "nora.a@merlionfinance.example", agent: "aisha.tan@merlionfinance.example", approver: "rajesh.k@merlionfinance.example", collector: "farid.h@merlionfinance.example", supervisor: "meiling.w@merlionfinance.example" }[e.target.value]); }}>{["platform", "admin", "agent", "approver", "collector", "supervisor"].map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}</select></Field>}
+            {staff && !forgot && <Field label="Sign in as (prototype)" hint="Picks the role to explore. In production your account decides."><select className="input" value={asRole} onChange={(e) => { setAsRole(e.target.value); setId({ admin: "nora.a@merlionfinance.example", agent: "aisha.tan@merlionfinance.example" }[e.target.value]); }}>{ACTIVE_ROLES.map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}</select></Field>}
             {err && <div className="banner bad" role="alert"><Icon name="alert" size={16} />{err}</div>}
             {sent && <div className="banner" role="status"><Icon name="mail" size={16} />If that account exists, a reset link is on its way.</div>}
             <button type="submit" className="btn btn-primary btn-lg btn-block">{forgot ? "Email reset link" : "Sign in"}<Icon name="arrow" size={16} /></button>
             {forgot && <Btn kind="ghost" onClick={() => { setForgot(false); setSent(false); }}>Back to sign in</Btn>}
             {staff && !forgot && <><div className="row xs muted"><hr className="divider grow" />or<hr className="divider grow" /></div><Btn size="lg" icon="shield" block onClick={() => go("S-13")}>Continue with single sign-on</Btn></>}
           </div>
-          <p className="xs muted mt24">{staff ? "Your role decides what you see. Your tenant admin controls SSO and MFA." : "You can only see your own application."}</p>
+          <p className="xs muted mt24">{staff ? "Your role decides what you see. Your super admin controls SSO and MFA." : "You can only see your own application."}</p>
         </form>
       </section>
     </div>
   );
 }
 
-const AGENTS = [["scan", "Intelligent Document Processor", "Turns documents into structured data"], ["compare", "Document Validation", "Finds mismatches between documents"], ["pin", "Geo Verification", "Confirms field visits happened"], ["face", "Photo Comparison", "Matches faces across ID documents"]];
+const AGENTS = [["scan", "Document Processing", "Turns documents into structured data"], ["compare", "Document Validation", "Finds mismatches between documents"], ["pin", "Geo Tagging", "Confirms field visits happened"], ["face", "Photo Comparison", "Matches faces across ID documents"]];
 
 
 function NewTenant() {
@@ -1168,7 +1170,7 @@ function NewTenant() {
             </div>
           </section>
           <section className="card pad">
-            <div className="card-h"><h2>First tenant admin</h2></div>
+            <div className="card-h"><h2>First super admin</h2></div>
             <div className="grid g2">
               <Field label="Full name" error={e("admin")}><Input value={v.admin} onChange={set("admin")} /></Field>
               <Field label="Work email" error={e("email")} hint="We send an invite to set a password."><Input value={v.email} onChange={set("email")} type="email" /></Field>
@@ -1190,18 +1192,19 @@ function NewTenant() {
 }
 
 
-const ROLE_COLS = ["Tenant admin", "Loan agent", "Credit approver", "Collection agent", "Ops supervisor"];
+const ROLE_COLS = ["Super admin", "Loan agent"];
 // [capability, group, access per role: 2 full, 1 view, 0 none] — mirrors BRD section 4
 const PERMS = [
-  ["Manage users, products, LOS, document types, agent settings", "Administration", [2, 0, 0, 0, 0]],
-  ["Create applications, upload documents", "Origination", [0, 2, 0, 0, 0]],
-  ["Document Processor: view and edit extracted data", "AI agents", [0, 2, 1, 0, 0]],
-  ["Document Validation: create jobs, view results", "AI agents", [0, 2, 1, 0, 0]],
-  ["Geo Verification: upload property photos", "Field assurance", [0, 2, 0, 2, 0]],
-  ["Geo Verification: view results, send re-upload request", "Field assurance", [0, 0, 0, 0, 2]],
-  ["Photo Comparison: view, override a fail", "AI agents", [0, 2, 1, 0, 0]],
-  ["Approve or reject applications", "Credit", [0, 0, 2, 0, 0]],
-  ["View audit log", "Compliance", [2, 0, 0, 0, 2]],
+  ["Manage users, products, LOS, agent settings", "Administration", [2, 0]],
+  ["Document types: create and edit", "Configuration", [2, 2]],
+  ["Create applications, upload documents", "Origination", [0, 2]],
+  ["Document Processing: view and edit extracted data", "AI agents", [1, 2]],
+  ["Document Validation: create comparison jobs", "AI agents", [1, 2]],
+  ["Document Validation: view results", "AI agents", [2, 2]],
+  ["Photo Comparison: view, override a fail", "AI agents", [1, 2]],
+  ["Geo Tagging: upload site photos, assign visits", "AI agents", [0, 2]],
+  ["Geo Tagging: view results, send re-upload request", "AI agents", [2, 0]],
+  ["View audit log", "Compliance", [2, 0]],
 ];
 const LEVELS = ["No access", "View", "Full"];
 
@@ -1211,7 +1214,7 @@ function Roles() {
   const [roles, setRoles] = useState(ROLE_COLS);
   const [perms, setPerms] = useState(PERMS);
   const [sel, setSel] = useState(1);
-  const [cap, setCap] = useState(5);
+  const [cap, setCap] = useState(8);
   const [adding, setAdding] = useState(null);
   const [dirty, setDirty] = useState(false);
   const setLevel = (p, r, lv) => { setPerms(perms.map((x, i) => (i === p ? [x[0], x[1], x[2].map((y, j) => (j === r ? lv : y))] : x))); setDirty(true); };
@@ -1235,7 +1238,7 @@ function Roles() {
         </div>
         {mode === "role" ? (
           <section className="card pad">
-            <div className="card-h"><div><h2>{roles[sel]}</h2><p className="xs muted">{sel < 5 ? "Default role · editable" : "Custom role"}</p></div></div>
+            <div className="card-h"><div><h2>{roles[sel]}</h2><p className="xs muted">{sel < 2 ? "Default role · editable" : "Custom role"}</p></div></div>
             {groups.map((g) => (
               <div key={g} style={{ marginBottom: 18 }}>
                 <p className="eyebrow">{g}</p>
@@ -1373,7 +1376,7 @@ function DocTypes() {
   const cats = ["Application", "KYC proof", "Address proof", "Collateral"];
   return (
     <>
-      <PageHead title="Document types" sub="What you collect, and what the Intelligent Document Processor reads from each one." actions={<Btn kind="primary" icon="plus" onClick={() => go("S-09")}>New document type</Btn>} />
+      <PageHead title="Document types" sub="What you collect, and what the Document Processing reads from each one." actions={<Btn kind="primary" icon="plus" onClick={() => go("S-09")}>New document type</Btn>} />
       <Filters label="Category" value={cat} onChange={setCat} options={["All", ...cats].map((v) => ({ value: v, count: DOC_TYPES.filter((d) => v === "All" || d[1] === v).length }))} />
       {cats.filter((c) => cat === "All" || cat === c).map((c) => (
         <section key={c} className="mt24">
@@ -1494,7 +1497,7 @@ function AgentSettings() {
           <p className="xs muted">Fixed rule: the overall result fails if any pair fails.</p>
         </section>
         <section className="card pad col gap16">
-          {head("pin", "Geo Verification", "geo")}
+          {head("pin", "Geo Tagging", "geo")}
           <div className="row wrap gap16">
             <svg width="150" height="150" viewBox="0 0 150 150" role="img" aria-label={`Match radius ${v.radius} metres`}>
               <rect width="150" height="150" rx="16" fill="var(--g50)" /><path d="M0 52h150M0 108h150M48 0v150M104 0v150" stroke="#fff" strokeWidth="6" />
@@ -1505,10 +1508,9 @@ function AgentSettings() {
           <div><span className="flabel">Address to compare against</span><div className="mt8"><Seg label="Address" value={v.addr} onChange={(addr) => set({ addr })} options={["Property address", "Residential address"]} /></div></div>
           <ToggleRow label="Warn when a photo has no location" on={v.noGeo} onChange={(noGeo) => set({ noGeo })} />
           <p className="xs muted">Fixed rule: a fail needs no action. Asking for a re-upload is optional.</p>
-          <div><Btn size="sm" icon="mail" kind="ghost" onClick={() => go("S-11")}>Edit the re-upload email template</Btn></div>
         </section>
         <section className="card pad col gap16">
-          {head("scan", "Intelligent Document Processor", "idp")}
+          {head("scan", "Document Processing", "idp")}
           {slider("dconf", "Default confidence flag", "conf", 50, 99, 1)}
           <p className="xs muted">Fields below this are highlighted for review. Each document type can override it.</p>
           <ToggleRow label="Extract automatically on every upload" on={v.auto} onChange={(auto) => set({ auto })} />
@@ -1535,7 +1537,7 @@ function AgentSettings() {
 function EmailTemplates() {
   const { toast } = useApp();
   const [all, setAll] = useState(TEMPLATES);
-  const [key, setKey] = useState("Geo Verification: re-upload request");
+  const [key, setKey] = useState("Geo Tagging: re-upload request");
   const bodyRef = useRef(null);
   const [subject, body] = all[key];
   const upd = (s, b) => setAll({ ...all, [key]: [s, b] });
@@ -1569,8 +1571,8 @@ function EmailTemplates() {
 const AUDIT = [
   ["20 Nov 2026", "12:41", "Aisha Tan", "Override", "Photo Comparison override", "LA-2026-00402", "Fail", "Pass", "“Older passport photo, verified in branch”"],
   ["20 Nov 2026", "12:15", "Aisha Tan", "Edit", "Extracted field edited: monthly_income", "LA-2026-00418", "8,5OO", "8,500", ""],
-  ["20 Nov 2026", "11:58", "Mei Ling Wong", "Email", "Re-upload email sent", "LA-2026-00377", "Not requested", "Requested", "To Farid Hassan"],
-  ["20 Nov 2026", "10:02", "Rajesh Kumar", "Decision", "Loan approved", "LA-2026-00366", "Sent for approval", "Approved", "S$45,000 · 36 months"],
+  ["20 Nov 2026", "11:58", "Nora Abdullah", "Email", "Re-upload email sent", "LA-2026-00377", "Not requested", "Requested", "To Kelvin Lau"],
+  ["20 Nov 2026", "10:02", "Aisha Tan", "Setting", "Comparison job created: Address proof check", "—", "—", "Active", "Runs on every application"],
   ["19 Nov 2026", "17:30", "Nora Abdullah", "Setting", "Face match threshold changed", "—", "75%", "70%", "Applies to new runs only"],
 ];
 const AUDIT_ICON = { Override: ["shield", "warn"], Edit: ["edit", ""], Email: ["mail", ""], Decision: ["check", ""], Setting: ["sliders", "todo"] };
@@ -1679,11 +1681,11 @@ function NewApplication() {
     if (amountErr || tenureErr || rateErr) { setStep(1); toast("Check the loan amount, tenure and interest rate"); return; }
     const lan = nextLan(apps);
     addApp({ lan, name: v.name, product: v.product, amount: +v.amount, term: `${v.tenure} years`, proposedRate: +v.proposedRate, source: "CredOps", docs: [0, rule.docs.length], stage: "Documents pending", checks: ["wait", "wait", "wait"], note: "Documents not requested yet", updated: "Just now", branch: v.branch, agent: "Aisha Tan", email: v.email, mobile: v.mobile, address: v.addr, nric: v.idNo });
-    toast(`${lan} created`); go("S-46", lan); if (v.portal) openDialog("S-47", { lan });
+    toast(`${lan} created`); go("S-48", lan);
   };
   return (
     <>
-      <PageHead crumbs={[["Applications", "S-14"], ["New"]]} title="New loan application"
+      <PageHead crumbs={[["Loan applications", "S-14"], ["New"]]} title="New loan application"
         actions={<><span className="chip ok" role="status"><Icon name="check" size={12} />Draft saved {savedAt}</span><Btn onClick={() => { toast("Draft saved"); go("S-14"); }}>Save and exit</Btn></>}>
         <p className="sm sub mt4">LAN <b className="mono">LA-2026-00425</b> was assigned when you started.</p>
       </PageHead>
@@ -1714,7 +1716,7 @@ function NewApplication() {
             </>}
             {step === 2 && <>
               {S("Collateral type", "collateral", ["None (unsecured)", "Residential property", "Vehicle"])}
-              {v.collateral === "Residential property" && <div className="mt16"><Field label="Property address" hint="Include block, street, unit and 6-digit postal code. Geo Verification uses it."><Input value={v.propAddr} onChange={set("propAddr")} /></Field></div>}
+              {v.collateral === "Residential property" && <div className="mt16"><Field label="Property address" hint="Include block, street, unit and 6-digit postal code. Geo Tagging uses it."><Input value={v.propAddr} onChange={set("propAddr")} /></Field></div>}
               {v.collateral === "Vehicle" && <div className="grid g2 mt16"><Field label="Make and model"><Input value="" /></Field><Field label="Year"><Input value="" type="number" /></Field></div>}
               {v.collateral.startsWith("None") && <div className="banner mt16"><Icon name="checkCircle" />No collateral details needed.</div>}
             </>}
@@ -1730,7 +1732,6 @@ function NewApplication() {
             {step === 4 && <>
               <dl className="kv">{[["Applicant", v.name], ["ID", `${v.idType} ${maskId(v.idNo)}`], ["Product", v.product], ["Amount", money(v.amount)], ["Tenure", v.tenure + " years"], ["Proposed rate", `${(+v.proposedRate).toFixed(2)}% p.a. (allowed ${rule.minRate.toFixed(2)}%–${rule.maxRate.toFixed(2)}%)`], ["Purpose", v.purpose], ["Collateral", v.collateral], ["Documents", `${Object.keys(files).length} of ${rule.docs.length} added`]].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
               <hr className="divider" />
-              <ToggleRow label="Send a document request to the customer" desc={`Emails a secure link to ${v.email}. CredOps never emails a password.`} on={v.portal} onChange={set("portal")} />
             </>}
             <div className="row between mt24"><Btn disabled={step === 0} icon="chevL" onClick={() => setStep(step - 1)}>Back</Btn><button type="submit" className="btn btn-primary">{step < 4 ? `Continue to ${STEPS[step + 1].toLowerCase()}` : "Submit application"}<Icon name="arrow" size={15} /></button></div>
           </form>
@@ -1759,7 +1760,7 @@ function IdpList() {
   const shown = rows.filter((r) => (f === "All" || r[7] === f) && (r[0] + r[1]).toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <PageHead title="Intelligent Document Processor" sub="Open an application to check what was read from each of its documents." actions={meta?.returnTab === "AI Processing" ? <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>Back to AI Processing</Btn> : undefined} />
+      <PageHead title="Document Processing" sub="Open an application to check what was read from each of its documents." actions={meta?.returnTab === "Workflow" ? <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "Workflow" })}>Back to workflow</Btn> : undefined} />
       <ReadOnlyNote />
       <Stats items={[{ label: "Applications processed", value: "412", note: "30 days", spark: [300, 322, 341, 360, 371, 399, 412] }, { label: "Documents extracted", value: "1,986", note: "30 days" }, { label: "Need review", value: "5", note: "Have low-confidence fields", color: "var(--amber)" }, { label: "Average confidence", value: "96.1%", spark: [94, 95, 95.500, 95.200, 96, 96.200, 96.100] }]} />
       <div className="row wrap between mt24">
@@ -1792,7 +1793,8 @@ const EXTRACT = {
 };
 
 function Extraction({ embedded = false }) {
-  const { go, role, toast, lan, meta } = useApp();
+  const { go, role, toast, lan, meta, apps } = useApp();
+  const who = apps.find((x) => x.lan === lan)?.name || "Siti Aminah binti Rahman";
   const ro = role !== "agent";
   const [doc, setDoc] = useState("Application form");
   const [sel, setSel] = useState("monthly_income");
@@ -1802,7 +1804,7 @@ function Extraction({ embedded = false }) {
   const d = EXTRACT[doc];
   const keyOf = (k) => doc + "." + k;
   const val = (f) => edits[keyOf(f[0])]?.value ?? f[3];
-  const json = JSON.stringify({ lan: "LA-2026-00418", document_type: doc, model_version: "idp-sample-1", fields: Object.fromEntries(d.fields.map((f) => [f[0], { value: val(f), confidence: f[4] / 100, ...(edits[keyOf(f[0])] ? { original_value: f[3], edited_by: "Aisha Tan", edited_at: edits[keyOf(f[0])].at } : {}) }])) }, null, 2);
+  const json = JSON.stringify({ lan, document_type: doc, model_version: "idp-sample-1", fields: Object.fromEntries(d.fields.map((f) => [f[0], { value: val(f), confidence: f[4] / 100, ...(edits[keyOf(f[0])] ? { original_value: f[3], edited_by: "Aisha Tan", edited_at: edits[keyOf(f[0])].at } : {}) }])) }, null, 2);
   const pending = Object.entries(EXTRACT).reduce((n, [name, x]) => n + x.fields.filter((f) => f[4] < 85 && !edits[name + "." + f[0]]).length, 0);
   const edit = (f, value) => {
     setConfirmed(false);
@@ -1810,9 +1812,9 @@ function Extraction({ embedded = false }) {
   };
   return (
     <>
-      {!embedded && <PageHead crumbs={meta?.returnTab === "AI Processing" ? [["Loan applications", "S-14"], [lan, "S-17"], ["AI Processing", null], ["Document Processor"]] : [["Document Processor", "S-18"], ["LA-2026-00418"]]} title="Verify extracted data" sub="Review and correct the extracted fields before confirming."
-        actions={<>{meta?.returnTab === "AI Processing" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>AI Processing</Btn>}<Btn icon="download" onClick={() => download(`LA-2026-00418-${doc.replace(/ /g, "-")}.json`, json, "application/json")}>Download JSON</Btn>{!ro && <Btn kind="primary" icon="check" disabled={confirmed} onClick={() => { setConfirmed(true); toast("Extraction confirmed"); }}>{confirmed ? "Confirmed" : "Confirm extraction"}</Btn>}</>}>
-        <div className="row wrap mt8"><span className="b sm">Siti Aminah binti Rahman</span><Btn size="sm" kind="ghost" onClick={() => go("S-17", "LA-2026-00418")}>Open application</Btn><Chip tone={Object.keys(edits).length ? "warn" : "ok"}>{Object.keys(edits).length ? `${Object.keys(edits).length} field(s) edited` : "No edits"}</Chip></div>
+      {!embedded && <PageHead crumbs={meta?.returnTab === "Workflow" ? [["Loan applications", "S-14"], [lan, "S-17"], ["Workflow", null], ["Document Processing"]] : [["AI agent results"], ["Document processing"], [lan]]} title="Verify extracted data" sub="Review and correct the extracted fields before confirming."
+        actions={<>{meta?.returnTab === "Workflow" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "Workflow" })}>Workflow</Btn>}<Btn icon="download" onClick={() => download(`LA-2026-00418-${doc.replace(/ /g, "-")}.json`, json, "application/json")}>Download JSON</Btn>{!ro && <Btn kind="primary" icon="check" disabled={confirmed} onClick={() => { setConfirmed(true); toast("Extraction confirmed"); }}>{confirmed ? "Confirmed" : "Confirm extraction"}</Btn>}</>}>
+        <div className="row wrap mt8"><span className="b sm">{who}</span><span className="tag mono">{lan}</span>{role === "agent" && <Btn size="sm" kind="ghost" onClick={() => go("S-17", lan)}>Open application</Btn>}<Chip tone={Object.keys(edits).length ? "warn" : "ok"}>{Object.keys(edits).length ? `${Object.keys(edits).length} field(s) edited` : "No edits"}</Chip></div>
       </PageHead>}
       {!embedded && <ReadOnlyNote />}
       {embedded && <div className="row between" style={{ marginBottom: 16 }}><Chip tone={Object.keys(edits).length ? "warn" : "ok"}>{Object.keys(edits).length ? `${Object.keys(edits).length} field(s) edited` : "No edits"}</Chip>{!ro && <Btn kind="primary" size="sm" icon="check" disabled={confirmed} onClick={() => { setConfirmed(true); toast("Extraction confirmed"); }}>{confirmed ? "Confirmed" : "Confirm extraction"}</Btn>}</div>}
@@ -1866,7 +1868,7 @@ function DvResults() {
   const rows = [["LA-2026-00418", "Siti Aminah binti Rahman", 3, 9, 1, "Address", "bad", "Gaps found", "12:04 today"], ["LA-2026-00389", "Priya Devi", 4, 12, 1, "Employer name", "warn", "Gap accepted", "Yesterday"], ["LA-2026-00421", "Lim Wei Jie", "1 of 3", 2, 0, "", "live", "Waiting for documents", "11:47 today"], ["LA-2026-00402", "Nurul Izzah Kamal", 3, 11, 0, "", "ok", "All matched", "19 Nov"], ["LA-2026-00395", "Tan Boon Huat", 3, 9, 0, "", "ok", "All matched", "19 Nov"]];
   return (
     <>
-      <PageHead title="Document Validation" sub="Each block below is one compared field, so differences stand out." actions={<>{meta?.returnTab === "AI Processing" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>Back to AI Processing</Btn>}{role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-23")}>New comparison job</Btn>}</>} />
+      <PageHead title="Document Validation" sub="Each block below is one compared field, so differences stand out." actions={<>{meta?.returnTab === "Workflow" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "Workflow" })}>Back to workflow</Btn>}{role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-23")}>New comparison job</Btn>}</>} />
       <ReadOnlyNote />
       <DvTabs value="Results by application" />
       <Stats items={[{ label: "Applications checked", value: "412", note: "30 days" }, { label: "With differences", value: "33", color: "var(--red)", note: "8% of checked" }, { label: "Fields compared", value: "3,408", note: "30 days" }, { label: "Waiting for documents", value: "7" }]} />
@@ -1898,12 +1900,11 @@ const JOB_RESULTS = [
 ];
 
 function DvDetail({ embedded = false }) {
-  const { go, role, toast, lan, meta } = useApp();
+  const { go, role, toast, lan, meta, apps } = useApp();
   const ro = role !== "agent";
   const [choice, setChoice] = useState(null);
   const [only, setOnly] = useState("All fields");
-  const [leftDrawer, setLeftDrawer] = useState(false);
-  const [rightDrawer, setRightDrawer] = useState(false);
+  const [viewDoc, setViewDoc] = useState(null); // "A" or "B": which document is rendered (over the other column)
   const [selJob, setSelJob] = useState(0);
   const [job, otherDoc, fields] = JOB_RESULTS[selJob];
   const shown = fields.filter((f) => only === "All fields" || f[6]);
@@ -1914,9 +1915,9 @@ function DvDetail({ embedded = false }) {
 
   return (
     <>
-      {!embedded && <PageHead crumbs={meta?.returnTab === "AI Processing" ? [["Loan applications", "S-14"], [lan, "S-17"], ["AI Processing", null], ["Document Validation"]] : [["Document Validation", "S-20"], ["LA-2026-00418"]]} title="Document Validation"
-        sub="Siti Aminah binti Rahman · LAN: LA-2026-00418 · last run 20 Nov 2026, 12:04"
-        actions={<>{meta?.returnTab === "AI Processing" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>AI Processing</Btn>}<Btn size="sm" kind="ghost" onClick={() => go("S-17", "LA-2026-00418")}>Open application</Btn>{!ro && <Btn kind="primary" icon="mail" onClick={() => toast("Corrected NRIC requested from customer")}>Request corrected document</Btn>}</>} />}
+      {!embedded && <PageHead crumbs={meta?.returnTab === "Workflow" ? [["Loan applications", "S-14"], [lan, "S-17"], ["Workflow", null], ["Document Validation"]] : [["AI agent results"], ["Document validation"], [lan]]} title="Document Validation"
+        sub={`${apps.find((x) => x.lan === lan)?.name || "Siti Aminah binti Rahman"} · LAN: ${lan} · last run 20 Nov 2026, 12:04`}
+        actions={<>{meta?.returnTab === "Workflow" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "Workflow" })}>Workflow</Btn>}{role === "agent" && <Btn size="sm" kind="ghost" onClick={() => go("S-17", lan)}>Open application</Btn>}{!ro && <Btn kind="primary" icon="mail" onClick={() => toast("Corrected NRIC requested from customer")}>Request corrected document</Btn>}</>} />}
       {!embedded && <ReadOnlyNote />}
 
       <section className={`banner ${choice === "accept" ? "warn" : "bad"}`} style={{ padding: 18, marginBottom: 20 }}>
@@ -1929,41 +1930,11 @@ function DvDetail({ embedded = false }) {
         {JOB_RESULTS.map(([j, other], i) => {
           const jHasGap = JOB_RESULTS[i][2].some((f) => f[6]);
           return (
-            <button type="button" key={j} className="filter" aria-pressed={selJob === i} onClick={() => { setSelJob(i); setChoice(null); }}>
+            <button type="button" key={j} className="filter" aria-pressed={selJob === i} onClick={() => { setSelJob(i); setChoice(null); setViewDoc(null); }}>
               <Icon name="compare" size={13} />{j}<Chip tone={jHasGap ? "bad" : "ok"} style={{ marginLeft: 4 }}>{jHasGap ? "Gap" : "Match"}</Chip>
             </button>
           );
         })}
-      </div>
-
-      {/* Two document panels */}
-      <div className="grid g2" style={{ marginBottom: 20, gap: 12 }}>
-        <div className="card pad">
-          <div className="row between top">
-            <div>
-              <p className="eyebrow">Document A</p>
-              <h3 className="mt4">Loan Application Form</h3>
-              <p className="xs muted mt4">Source document · {appData.fields.length} fields extracted</p>
-            </div>
-            <DocThumb face />
-          </div>
-          <div className="mt16">
-            <Btn icon="eye" onClick={() => setRightDrawer(true)}>View Loan Application Form</Btn>
-          </div>
-        </div>
-        <div className="card pad">
-          <div className="row between top">
-            <div>
-              <p className="eyebrow">Document B</p>
-              <h3 className="mt4">{otherDoc}</h3>
-              <p className="xs muted mt4">Comparison document · {(EXTRACT[otherDoc] || nricData).fields.length} fields extracted</p>
-            </div>
-            <DocThumb face />
-          </div>
-          <div className="mt16">
-            <Btn icon="eye" onClick={() => setLeftDrawer(true)}>View {otherDoc}</Btn>
-          </div>
-        </div>
       </div>
 
       {/* Comparison results */}
@@ -1979,8 +1950,21 @@ function DvDetail({ embedded = false }) {
 
       <section className="card pad">
         <div className="row between eyebrow" style={{ marginBottom: 12 }}>
-          <span>Loan Application Form</span><span>{otherDoc}</span>
+          <span className="row gap6">Loan Application Form<Btn size="sm" kind={viewDoc === "A" ? "primary" : "ghost"} icon="eye" aria-pressed={viewDoc === "A"} aria-label="View the Loan Application Form over the other document's column" onClick={() => setViewDoc(viewDoc === "A" ? null : "A")} /></span>
+          <span className="row gap6">{otherDoc}<Btn size="sm" kind={viewDoc === "B" ? "primary" : "ghost"} icon="eye" aria-pressed={viewDoc === "B"} aria-label={`View the ${otherDoc} over the application column`} onClick={() => setViewDoc(viewDoc === "B" ? null : "B")} /></span>
         </div>
+        <div style={{ position: "relative", minHeight: viewDoc ? 420 : undefined }}>
+        {viewDoc && (() => { const d = viewDoc === "A" ? appData : (EXTRACT[otherDoc] || nricData); const name = viewDoc === "A" ? "Loan Application Form" : otherDoc; return (
+          <div className="dvover" style={{ position: "absolute", inset: 0, zIndex: 2 }}>
+            <div className="paper" style={{ gridColumn: viewDoc === "A" ? 3 : 1, margin: 0, maxHeight: "100%", overflow: "auto" }}>
+              <div className="row between top" style={{ marginBottom: 12 }}>
+                <div><div className="b" style={{ letterSpacing: ".04em" }}>{d.head[0]}</div><div className="xs muted">{d.head[1]}</div></div>
+                <div className="row gap8">{d.face && <div style={{ width: 54 }}><Portrait tone={viewDoc === "A" ? 0 : 1} /></div>}<Btn size="sm" kind="ghost" icon="x" aria-label={`Close ${name}`} onClick={() => setViewDoc(null)} /></div>
+              </div>
+              {d.fields.map((f) => <div key={f[0]} className="zone"><span className="muted">{f[1]}</span><span className="zv">{f[2]}</span></div>)}
+              <p className="xs muted mt8">Illustrative rendering of {name} with fictional data.</p>
+            </div>
+          </div>); })()}
         {shown.map(([label, a, b, sim, ma, mb, why]) => (
           <div key={label}>
             <div className="diff">
@@ -1997,35 +1981,9 @@ function DvDetail({ embedded = false }) {
           </div>
         ))}
         {!shown.length && <p className="sm muted">No differences to show for this filter.</p>}
+        </div>
       </section>
 
-      {/* Right drawer: Loan Application Form */}
-      {rightDrawer && (
-        <Overlay variant="drawer" title="Loan Application Form" sub="Extracted fields · LA-2026-00418" onClose={() => setRightDrawer(false)}>
-          <div className="paper" style={{ margin: "0 0 16px" }}>
-            <div className="row between top" style={{ marginBottom: 12 }}>
-              <div><div className="b" style={{ letterSpacing: ".04em" }}>{appData.head[0]}</div><div className="xs muted">{appData.head[1]}</div></div>
-              {appData.face && <div style={{ width: 54 }}><Portrait tone={0} /></div>}
-            </div>
-            {appData.fields.map((f) => <div key={f[0]} className="zone"><span className="muted">{f[1]}</span><span className="zv">{f[2]}</span></div>)}
-          </div>
-          <p className="xs muted">Illustrative document rendering with fictional data.</p>
-        </Overlay>
-      )}
-
-      {/* Left drawer: NRIC / comparison document */}
-      {leftDrawer && (
-        <Overlay variant="drawer-left" title={otherDoc} sub="Extracted fields · LA-2026-00418" onClose={() => setLeftDrawer(false)}>
-          <div className="paper" style={{ margin: "0 0 16px" }}>
-            <div className="row between top" style={{ marginBottom: 12 }}>
-              <div><div className="b" style={{ letterSpacing: ".04em" }}>{(EXTRACT[otherDoc] || nricData).head[0]}</div><div className="xs muted">{(EXTRACT[otherDoc] || nricData).head[1]}</div></div>
-              {(EXTRACT[otherDoc] || nricData).face && <div style={{ width: 54 }}><Portrait tone={1} /></div>}
-            </div>
-            {(EXTRACT[otherDoc] || nricData).fields.map((f) => <div key={f[0]} className="zone"><span className="muted">{f[1]}</span><span className="zv">{f[2]}</span></div>)}
-          </div>
-          <p className="xs muted">Illustrative document rendering with fictional data.</p>
-        </Overlay>
-      )}
     </>
   );
 }
@@ -2035,25 +1993,19 @@ function DvJobs() {
   const jobs = [["Address proof check", "NRIC (national ID)", 4, 412, 33], ["Identity details check", "Passport", 3, 96, 2], ["Utility bill address", "Utility bill", 2, 380, 42], ["Collateral owner check", "Property title deed", 3, 58, 3]];
   return (
     <>
-      <PageHead title="Document Validation" sub="A comparison job is a saved rule. It runs on every application that has both documents." actions={role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-23")}>New comparison job</Btn>} />
+      <PageHead title="Comparison jobs" sub="A comparison job is a saved rule for Document Validation. It runs on every application that has both documents." actions={role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-23")}>New comparison job</Btn>} />
       <ReadOnlyNote />
-      <DvTabs value="Comparison jobs" />
       <div className="grid g2">
-        {jobs.map(([name, b, fields, checked, diff]) => {
-          const rate = Math.round((diff / checked) * 100);
+        {jobs.map(([name, b]) => {
           return (
             <article className="card pad lift" key={name}>
               <div className="card-h"><h2>{name}</h2><Chip tone="ok">Active</Chip></div>
               <div className="row"><div className="card tint pad-sm grow sm sb">Loan application form</div><span style={{ color: "var(--g600)", textAlign: "center" }}><Icon name="compare" size={22} /></span><div className="card tint pad-sm grow sm sb">{b}</div></div>
-              <div className="row between mt16">
-                <div className="row gap16"><Ring value={rate * 5} size={62} tone={rate >= 8 ? "#d98e04" : "var(--g600)"} label={`Difference rate ${rate} percent`}>{rate}%</Ring><div><div className="b num">{diff} with differences</div><div className="xs muted">of {checked} applications checked in 30 days · {fields} field pairs</div></div></div>
-                {role === "agent" && <Btn size="sm" icon="edit" onClick={() => go("S-23")}>Edit</Btn>}
-              </div>
+              {role === "agent" && <div className="row mt16" style={{ justifyContent: "flex-end" }}><Btn size="sm" icon="edit" onClick={() => go("S-23")}>Edit</Btn></div>}
             </article>
           );
         })}
       </div>
-      <p className="xs muted mt12">Ring scale: a full ring is a 20% difference rate.</p>
     </>
   );
 }
@@ -2070,10 +2022,10 @@ function NewJob() {
   const [pairs, setPairs] = useState([{ on: true, a: A[0], b: B[0], rule: "Fuzzy", ai: true }, { on: true, a: A[1], b: B[1], rule: "Exact", ai: true }, { on: true, a: A[2], b: B[2], rule: "Exact", ai: true }, { on: true, a: A[3], b: B[3], rule: "Smart address", ai: true }, { on: false, a: A[5], b: B[4], rule: "Exact", ai: true }]);
   const upd = (i, p) => setPairs(pairs.map((x, j) => (j === i ? { ...x, ...p, ai: "a" in p || "b" in p ? false : x.ai } : x)));
   const count = pairs.filter((p) => p.on).length;
-  if (role !== "agent") return <Empty icon="lock" title="Loan agents create comparison jobs">Your role can view results only.</Empty>;
+  if (role !== "agent") return <Empty icon="lock" title="Loan agents create comparison jobs">Your role can view comparison jobs only.</Empty>;
   return (
     <>
-      <PageHead crumbs={[["Document Validation", "S-20"], ["Comparison jobs", "S-22"], ["New"]]} title="Build a comparison job" />
+      <PageHead crumbs={[["Comparison jobs", "S-22"], ["New"]]} title="Build a comparison job" />
       <ol className="journey" style={{ marginBottom: 22 }}>{["Name", "Documents", "Match fields", "Run"].map((s, i) => <li key={s} className={i < step ? "done" : i === step ? "now" : ""}><button type="button" onClick={() => setStep(i)} className="b">{i + 1}. {s}</button></li>)}</ol>
       <div className="split">
         <section className="card pad">
@@ -2141,7 +2093,7 @@ function PcList() {
   const shown = rows.filter((r) => (f === "All" || r[3] === f) && (r[0] + r[1]).toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <PageHead title="Photo Comparison" sub="The application photo matched against each KYC photo. Pass threshold: 70%." actions={meta?.returnTab === "AI Processing" ? <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>Back to AI Processing</Btn> : undefined} />
+      <PageHead title="Photo Comparison" sub="The application photo matched against each KYC photo. Pass threshold: 70%." actions={meta?.returnTab === "Workflow" ? <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "Workflow" })}>Back to workflow</Btn> : undefined} />
       <ReadOnlyNote />
       <Stats items={[{ label: "Applications checked", value: "405", note: "30 days" }, { label: "Passed", value: "381", color: "var(--g700)" }, { label: "Fails waiting", value: "2", color: "var(--red)" }, { label: "Overridden to pass", value: "9", color: "var(--amber)" }]} />
       <div className="row wrap between mt24"><Filters label="Result" value={f} onChange={setF} options={["All", "Fail", "Overridden to pass", "Pass"].map((value) => ({ value }))} /><input className="input" style={{ width: 250 }} aria-label="Search LAN or customer" placeholder="Search LAN or customer" value={q} onChange={(e) => setQ(e.target.value)} /></div>
@@ -2175,12 +2127,12 @@ function PcDetail({ embedded = false }) {
   const apply = () => {
     setTried(true);
     if (!reason.trim()) return;
-    setStatus("override"); setModal(false); setLog([[`Overridden to pass by Aisha Tan · ${method}`, `“${reason.trim()}”`], ...log]); toast("Override recorded. The approver will see it");
+    setStatus("override"); setModal(false); setLog([[`Overridden to pass by Aisha Tan · ${method}`, `“${reason.trim()}”`], ...log]); toast("Override recorded and added to the audit log");
   };
   return (
     <>
-      {!embedded && <PageHead crumbs={meta?.returnTab === "AI Processing" ? [["Loan applications", "S-14"], [lan, "S-17"], ["AI Processing", null], ["Photo Comparison"]] : [["Photo Comparison", "S-24"], [id]]} title={d.name} sub="The application form photo is the reference. Each ID photo is scored against it."
-        actions={<>{meta?.returnTab === "AI Processing" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>AI Processing</Btn>}<Btn size="sm" kind="ghost" onClick={() => go("S-17", id)}>Open application</Btn>{!ro && status === "fail" && <><Btn kind="danger" onClick={() => { setStatus("confirmed"); setLog([["Fail confirmed by Aisha Tan", "Application stays flagged"], ...log]); toast("Fail confirmed"); }}>Confirm fail</Btn><Btn kind="primary" icon="shield" onClick={() => setModal(true)}>Override to pass</Btn></>}</>} />}
+      {!embedded && <PageHead crumbs={meta?.returnTab === "Workflow" ? [["Loan applications", "S-14"], [lan, "S-17"], ["Workflow", null], ["Photo Comparison"]] : [["AI agent results"], ["Photo comparison"], [lan]]} title={d.name} sub="The application form photo is the reference. Each ID photo is scored against it."
+        actions={<>{meta?.returnTab === "Workflow" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "Workflow" })}>Workflow</Btn>}{role === "agent" && <Btn size="sm" kind="ghost" onClick={() => go("S-17", id)}>Open application</Btn>}{!ro && status === "fail" && <><Btn kind="danger" onClick={() => { setStatus("confirmed"); setLog([["Fail confirmed by Aisha Tan", "Application stays flagged"], ...log]); toast("Fail confirmed"); }}>Confirm fail</Btn><Btn kind="primary" icon="shield" onClick={() => setModal(true)}>Override to pass</Btn></>}</>} />}
       {!embedded && <ReadOnlyNote />}
       {embedded && !ro && status === "fail" && <div className="row gap8 mb16"><Btn kind="danger" onClick={() => { setStatus("confirmed"); setLog([["Fail confirmed by Aisha Tan", "Application stays flagged"], ...log]); toast("Fail confirmed"); }}>Confirm fail</Btn><Btn kind="primary" icon="shield" onClick={() => setModal(true)}>Override to pass</Btn></div>}
       <div className={`banner ${status === "override" ? "warn" : "bad"}`} style={{ marginBottom: 16 }} role="status">
@@ -2209,7 +2161,7 @@ function PcDetail({ embedded = false }) {
         <Overlay title="Override face match to pass" sub={`${id} · ${bad[0]} scored ${bad[1]}% against a 70% threshold`} onClose={() => setModal(false)}
           footer={<><Btn onClick={() => setModal(false)}>Cancel</Btn><Btn kind="primary" onClick={apply}>Record override</Btn></>}>
           <div className="col gap16">
-            <div className="banner warn"><Icon name="shield" />Your name, method and reason go to the credit approver and the audit log.</div>
+            <div className="banner warn"><Icon name="shield" />Your name, method and reason are recorded in the audit log.</div>
             <Field label="How did you verify?"><Select value={method} onChange={setMethod} options={["Checked original ID in branch", "Video call with customer", "Met customer in person", "Other"]} /></Field>
             <Field label="Reason (required)" error={tried && !reason.trim() ? "Add a reason before you override." : undefined}><Area rows={4} value={reason} onChange={setReason} className={tried && !reason.trim() ? "err" : ""} /></Field>
           </div>
@@ -2224,13 +2176,13 @@ function PcDetail({ embedded = false }) {
 const REVIEWS = {
   "LA-2026-00402": { name: "Nurul Izzah Kamal", product: "Vehicle loan", amount: 68000, years: 7, rate: 2.9, flat: true, income: 6200, employer: "Orchid Engineering Pte Ltd · 6 years", asset: ["Vehicle", "Toyota Corolla Altis 2026"], by: "Aisha Tan", wait: 1, checks: ["ok", "ok", "warn"], flag: "1 override",
     summary: "Documents are consistent: all 11 compared fields match. The face match failed at 66% on the passport and Aisha Tan overrode it after checking in branch. Weigh that override before you decide.",
-    evidence: [["scan", "Document Processor", "4 documents extracted · 1 field edited by loan agent", "ok", "Done", "S-18"], ["compare", "Document Validation", "3 jobs · 11 fields · all matched", "ok", "Pass", "S-20"], ["face", "Photo Comparison", "Failed at 66%, overridden by Aisha Tan: “Older passport photo, verified in branch”", "warn", "Override", "S-25"]], docs: ["Loan application form", "NRIC", "Passport", "Vehicle quotation"] },
+    evidence: [["scan", "Document Processing", "4 documents extracted · 1 field edited by loan agent", "ok", "Done", "S-18"], ["compare", "Document Validation", "3 jobs · 11 fields · all matched", "ok", "Pass", "S-20"], ["face", "Photo Comparison", "Failed at 66%, overridden by Aisha Tan: “Older passport photo, verified in branch”", "warn", "Override", "S-25"]], docs: ["Loan application form", "NRIC", "Passport", "Vehicle quotation"] },
   "LA-2026-00395": { name: "Tan Boon Huat", product: "Personal loan", amount: 30000, years: 4, rate: 6.5, income: 5400, employer: "Sample employer", asset: ["Collateral", "None (unsecured)"], by: "Daniel Ng", wait: 3, checks: ["ok", "ok", "ok"], flag: "All passed",
     summary: "All agent checks passed. No overrides, accepted gaps or edits need your attention.",
-    evidence: [["scan", "Document Processor", "4 documents extracted", "ok", "Done", "S-18"], ["compare", "Document Validation", "3 jobs · 9 fields · all matched", "ok", "Pass", "S-20"], ["face", "Photo Comparison", "NRIC 94%", "ok", "Pass", "S-24"]], docs: ["Loan application form", "NRIC", "Payslips", "Utility bill"] },
+    evidence: [["scan", "Document Processing", "4 documents extracted", "ok", "Done", "S-18"], ["compare", "Document Validation", "3 jobs · 9 fields · all matched", "ok", "Pass", "S-20"], ["face", "Photo Comparison", "NRIC 94%", "ok", "Pass", "S-24"]], docs: ["Loan application form", "NRIC", "Payslips", "Utility bill"] },
   "LA-2026-00389": { name: "Priya Devi", product: "Home loan", amount: 520000, years: 25, rate: 4.1, income: 11800, employer: "Sample employer", asset: ["Collateral", "Residential property"], by: "Aisha Tan", wait: 24, checks: ["ok", "warn", "ok"], flag: "1 gap accepted",
     summary: "One employer name difference was accepted as a gap by the loan agent. Face matches passed on both IDs.",
-    evidence: [["scan", "Document Processor", "6 documents extracted", "ok", "Done", "S-18"], ["compare", "Document Validation", "4 jobs · 12 fields · 1 gap accepted: employer name", "warn", "Gap", "S-20"], ["face", "Photo Comparison", "NRIC 90% · Passport 86%", "ok", "Pass", "S-24"]], docs: ["Loan application form", "NRIC", "Passport", "Utility bill", "Title deed"] },
+    evidence: [["scan", "Document Processing", "6 documents extracted", "ok", "Done", "S-18"], ["compare", "Document Validation", "4 jobs · 12 fields · 1 gap accepted: employer name", "warn", "Gap", "S-20"], ["face", "Photo Comparison", "NRIC 90% · Passport 86%", "ok", "Pass", "S-24"]], docs: ["Loan application form", "NRIC", "Passport", "Utility bill", "Title deed"] },
 };
 
 
@@ -2301,7 +2253,7 @@ function UploadPhotos() {
               <div className="row"><span className="stepdot now">3</span><h2>Primary image</h2></div>
               <div className="row gap6"><span className="tag">Required · 1 image</span><Chip tone="warn" style={{ fontSize: 11 }}>GPS metadata required</Chip></div>
             </div>
-            <p className="sm sub mt8 mb12">The primary image is used for Geo Verification against the registered collateral address. It must contain valid GPS location data.</p>
+            <p className="sm sub mt8 mb12">The primary image is used for Geo Tagging against the registered collateral address. It must contain valid GPS location data.</p>
             {primary ? (
               <div className="card pad-sm row wrap gap12">
                 <SiteThumb tone={0} />
@@ -2349,7 +2301,7 @@ function UploadPhotos() {
 
           <div className="row between" style={{ padding: "0 0 24px" }}>
             <span className="sm sub">{totalCount} of 21 total photos ({primary ? "1 primary" : "no primary"} + {secondary.length} secondary)</span>
-            <Btn kind="primary" size="lg" icon="upload" disabled={!canSubmit} onClick={() => { toast(`${totalCount} photos submitted for ${lan}`); setVisits(visits.map((x) => (x.lan === lan.trim().toUpperCase() ? { ...x, status: "Uploaded" } : x))); setSecondary([]); setPrimary(null); if (role === "collector") go("S-29"); }}>Submit {totalCount} photo{totalCount === 1 ? "" : "s"}</Btn>
+            <Btn kind="primary" size="lg" icon="upload" disabled={!canSubmit} onClick={() => { toast(`${totalCount} photos submitted for ${lan}`); setVisits(visits.map((x) => (x.lan === lan.trim().toUpperCase() ? { ...x, status: "Uploaded" } : x))); setSecondary([]); setPrimary(null); if (role === "agent" && lan) go("S-17", lan.trim().toUpperCase(), undefined, { tab: "Workflow", step: 3 }); }}>Submit {totalCount} photo{totalCount === 1 ? "" : "s"}</Btn>
           </div>
         </div>
         <aside className="card tint pad sticky">
@@ -2357,15 +2309,15 @@ function UploadPhotos() {
           <div className="col mt12 gap12">
             <div className="card pad-sm">
               <div className="row between"><span className="b sm">Primary image</span><Chip tone="warn">GPS required</Chip></div>
-              <ul className="sm sub mt8" style={{ paddingLeft: 16 }}><li>Exactly 1 required</li><li>Must have GPS coordinates</li><li>Used for Geo Verification</li><li>Checked against collateral address</li></ul>
+              <ul className="sm sub mt8" style={{ paddingLeft: 16 }}><li>Exactly 1 required</li><li>Must have GPS coordinates</li><li>Used for Geo Tagging</li><li>Checked against collateral address</li></ul>
             </div>
             <div className="card pad-sm">
               <div className="row between"><span className="b sm">Secondary images</span><Chip tone="neutral">GPS optional</Chip></div>
-              <ul className="sm sub mt8" style={{ paddingLeft: 16 }}><li>Up to 20 images</li><li>GPS metadata not required</li><li>Supporting property evidence</li><li>Reviewed by ops supervisor</li></ul>
+              <ul className="sm sub mt8" style={{ paddingLeft: 16 }}><li>Up to 20 images</li><li>GPS metadata not required</li><li>Supporting property evidence</li><li>Reviewed by the super admin</li></ul>
             </div>
           </div>
           <h2 className="mt16">What happens next</h2>
-          <ul className="timeline mt12">{[["pin", "Primary photo is geo-checked", "Location validated against collateral address."], ["image", "Secondary photos stored", "As supporting property evidence."], ["users", "Ops supervisor reviews", "If new photos are needed, you get an email."]].map(([ic, t, s]) => <li key={t}><span className="node"><Icon name={ic} size={13} /></span><div className="sb">{t}</div><div className="xs sub">{s}</div></li>)}</ul>
+          <ul className="timeline mt12">{[["pin", "Primary photo is geo-checked", "Location validated against collateral address."], ["image", "Secondary photos stored", "As supporting property evidence."], ["users", "Super admin reviews", "If new photos are needed, you get an email."]].map(([ic, t, s]) => <li key={t}><span className="node"><Icon name={ic} size={13} /></span><div className="sb">{t}</div><div className="xs sub">{s}</div></li>)}</ul>
         </aside>
       </div>
     </>
@@ -2400,10 +2352,10 @@ function MyUploads() {
 }
 
 const GEO_ROWS = [
-  ["LA-2026-00377", "Ahmad Faizal bin Yusof", "Farid Hassan · Collection", 2, 2400, "2.4 km", "Fail", true, "18 Nov, 15:02"],
-  ["LA-2026-00344", "Wong Kar Fai", "Farid Hassan · Collection", 1, 780, "780 m", "Fail", false, "18 Nov, 11:40"],
+  ["LA-2026-00377", "Ahmad Faizal bin Yusof", "Kelvin Lau · Field visit", 2, 2400, "2.4 km", "Fail", true, "18 Nov, 15:02"],
+  ["LA-2026-00344", "Wong Kar Fai", "Kelvin Lau · Field visit", 1, 780, "780 m", "Fail", false, "18 Nov, 11:40"],
   ["LA-2026-00340", "Ravi Shankar", "Aisha Tan · Inspection", 1, 120, "120 m · 1 untagged", "Partial", false, "15 Nov, 09:30"],
-  ["LA-2026-00351", "Chong Mei Yee", "Farid Hassan · Collection", 3, 85, "85 m", "Match", false, "17 Nov, 10:45"],
+  ["LA-2026-00351", "Chong Mei Yee", "Kelvin Lau · Field visit", 3, 85, "85 m", "Match", false, "17 Nov, 10:45"],
 ];
 // Distance ruler: log scale from 50 m to 5 km, with the 500 m radius marked.
 const distPos = (m) => Math.max(0, Math.min(100, (Math.log10(m / 50) / Math.log10(100)) * 100));
@@ -2417,13 +2369,13 @@ function GeoList() {
   const exportCsv = () => { download("geo-verification.csv", [["LAN", "Customer", "Uploader", "Visits", "Latest distance", "Result", "Re-upload requested", "Last upload"], ...rows.map((r) => r.filter((_, i) => i !== 4))].map((r) => r.map((c) => `"${c}"`).join(",")).join("\n"), "text/csv"); toast("Export downloaded"); };
   return (
     <>
-      <PageHead title="Geo Verification" sub="Were field photos taken at the property? Match radius is 500 m." actions={<>{meta?.returnTab === "AI Processing" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>Back to AI Processing</Btn>}<Btn icon="calendar" onClick={() => openDialog("S-50", { lan: "LA-2026-00377" })}>Assign visit</Btn><Btn icon="download" onClick={exportCsv}>Export</Btn></>} />
+      <PageHead title="Geo Tagging" sub="Were field photos taken at the property? Match radius is 500 m." actions={<>{meta?.returnTab === "Workflow" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "Workflow" })}>Back to workflow</Btn>}<Btn icon="calendar" onClick={() => openDialog("S-50", { lan: "LA-2026-00377" })}>Assign visit</Btn><Btn icon="download" onClick={exportCsv}>Export</Btn></>} />
       <section className="card pad">
         <div className="row between wrap"><div><p className="eyebrow">Last 7 days</p><div className="lg b">186 uploads checked</div></div><span className="sm sub">A fail raises a warning. No action is required.</span></div>
         <div className="row mt12" style={{ gap: 3, height: 16, borderRadius: 99, overflow: "hidden" }} aria-hidden="true"><span style={{ flex: 171, height: "100%", background: "var(--g500)" }} /><span style={{ flex: 11, height: "100%", background: "var(--red-solid)" }} /><span style={{ flex: 4, height: "100%", background: "var(--amber-solid)" }} /></div>
         <div className="row wrap gap24 mt12"><Chip tone="ok">171 matched</Chip><Chip tone="bad">11 outside 500 m</Chip><Chip tone="warn">4 with no location</Chip></div>
       </section>
-      <div className="row wrap between mt24"><Filters label="View" value={tab} onChange={setTab} options={[{ value: "Warnings", count: 15 }, { value: "All uploads" }, { value: "Re-upload requested", count: 3 }]} /><select className="input" style={{ width: 200 }} aria-label="Uploader" value={who} onChange={(e) => setWho(e.target.value)}>{["All uploaders", "Farid Hassan", "Aisha Tan"].map((o) => <option key={o}>{o}</option>)}</select></div>
+      <div className="row wrap between mt24"><Filters label="View" value={tab} onChange={setTab} options={[{ value: "Warnings", count: 15 }, { value: "All uploads" }, { value: "Re-upload requested", count: 3 }]} /><select className="input" style={{ width: 200 }} aria-label="Uploader" value={who} onChange={(e) => setWho(e.target.value)}>{["All uploaders", "Kelvin Lau", "Aisha Tan"].map((o) => <option key={o}>{o}</option>)}</select></div>
       <p className="xs muted mt8">Sample rows are shown. Tab counts reflect the full queue.</p>
       <div className="stack mt8">
         {rows.map(([lan, name, by, visits, m, dist, res, re, when]) => (
@@ -2473,19 +2425,20 @@ function GeoMap({ visit, active, onPick }) {
 }
 
 function GeoDetail() {
-  const { toast, openDialog, go, lan, meta } = useApp();
+  const { toast, openDialog, go, lan, meta, apps } = useApp();
+  const who = apps.find((x) => x.lan === lan)?.name || "Ahmad Faizal bin Yusof";
   const [visit, setVisit] = useState("v2");
   const [active, setActive] = useState(0);
   const [mail, setMail] = useState(null);
   const [sent, setSent] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const v = VISITS[visit], fail = v.result === "Fail";
-  const [subjectT, bodyT] = TEMPLATES["Geo Verification: re-upload request"];
+  const [subjectT, bodyT] = TEMPLATES["Geo Tagging: re-upload request"];
   return (
     <>
-      <PageHead crumbs={meta?.returnTab === "AI Processing" ? [["Loan applications", "S-14"], [lan, "S-17"], ["AI Processing", null], ["Geo Verification"]] : [["Geo Verification", "S-30"], ["LA-2026-00377"]]} title="Ahmad Faizal bin Yusof" sub={`Collection visit by Farid Hassan · ${v.date}`}
-        actions={<>{meta?.returnTab === "AI Processing" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "AI Processing" })}>AI Processing</Btn>}<Btn icon="calendar" onClick={() => openDialog("S-50", { lan: "LA-2026-00377" })}>Assign visit</Btn><Btn icon={reviewed ? "check" : "eye"} disabled={reviewed} onClick={() => { setReviewed(true); toast("Marked as reviewed"); }}>{reviewed ? "Reviewed" : "Mark reviewed"}</Btn>{fail && <Btn kind="primary" icon="mail" disabled={sent} onClick={() => setMail({ to: "Farid Hassan <farid.h@merlionfinance.example>", subject: fill(subjectT), body: fill(bodyT) })}>{sent ? "Re-upload requested" : "Ask agent to re-upload"}</Btn>}</>} />
-      <div className="row wrap between"><Seg label="Visit" value={visit} onChange={(x) => { setVisit(x); setActive(0); }} options={Object.entries(VISITS).map(([value, x]) => ({ value, label: `${x.label} · ${x.result}`, icon: x.result === "Fail" ? "x" : "check" }))} /><span className="tag mono">LA-2026-00377</span></div>
+      <PageHead crumbs={meta?.returnTab === "Workflow" ? [["Loan applications", "S-14"], [lan, "S-17"], ["Workflow", null], ["Geo Tagging"]] : [["AI agent results"], ["Geo tagging", "S-30"], [lan]]} title={who} sub={`Field visit by Kelvin Lau · ${v.date}`}
+        actions={<>{meta?.returnTab === "Workflow" && <Btn size="sm" kind="ghost" icon="chevL" onClick={() => go("S-17", lan, undefined, { tab: "Workflow" })}>Workflow</Btn>}<Btn icon={reviewed ? "check" : "eye"} disabled={reviewed} onClick={() => { setReviewed(true); toast("Marked as reviewed"); }}>{reviewed ? "Reviewed" : "Mark reviewed"}</Btn>{fail && <Btn kind="primary" icon="mail" disabled={sent} onClick={() => setMail({ to: "Kelvin Lau <kelvin.l@merlionfinance.example>", subject: fill(subjectT), body: fill(bodyT) })}>{sent ? "Re-upload requested" : "Ask agent to re-upload"}</Btn>}</>} />
+      <div className="row wrap between"><Seg label="Visit" value={visit} onChange={(x) => { setVisit(x); setActive(0); }} options={Object.entries(VISITS).map(([value, x]) => ({ value, label: `${x.label} · ${x.result}`, icon: x.result === "Fail" ? "x" : "check" }))} /><span className="tag mono">{lan}</span></div>
       <div className={`banner mt12 ${fail ? "bad" : ""}`}><Icon name={fail ? "alert" : "checkCircle"} /><div>{fail ? <><b>All 3 photos were taken about 2.4 km from the property</b>, outside the 500 m radius. No action is required. You can ask the agent to re-upload.</> : <><b>All 4 photos are within the 500 m radius.</b> The visit matches the property address.</>}</div></div>
       <div className="split mt16" style={{ gridTemplateColumns: undefined }}>
         <section className="card pad-sm">
@@ -2502,7 +2455,7 @@ function GeoDetail() {
       </div>
       {mail && (
         <Overlay wide title="Ask agent to re-upload" sub="Filled from your re-upload request template. Edit before sending." onClose={() => setMail(null)}
-          footer={<><Btn onClick={() => setMail(null)}>Cancel</Btn><Btn kind="primary" icon="send" disabled={!mail.to || !mail.subject || !mail.body} onClick={() => { setSent(true); setMail(null); toast("Re-upload email sent to Farid Hassan"); }}>Send email</Btn></>}>
+          footer={<><Btn onClick={() => setMail(null)}>Cancel</Btn><Btn kind="primary" icon="send" disabled={!mail.to || !mail.subject || !mail.body} onClick={() => { setSent(true); setMail(null); toast("Re-upload email sent to Kelvin Lau"); }}>Send email</Btn></>}>
           <div className="col gap16"><Field label="To"><Input value={mail.to} onChange={(to) => setMail({ ...mail, to })} /></Field><Field label="Subject"><Input value={mail.subject} onChange={(subject) => setMail({ ...mail, subject })} /></Field><Field label="Message"><Area rows={12} value={mail.body} onChange={(body) => setMail({ ...mail, body })} /></Field></div>
         </Overlay>
       )}
@@ -2647,7 +2600,7 @@ function Tenants() {
 
 const PLATFORM_ROLE_TEMPLATES = [
   { name: "Tenant Admin", scope: "platform", desc: "Manages workspace configuration, users, loan products and integration settings.", capabilities: ["Manage users", "Configure loan products", "Set up LOS integration", "View audit log", "Manage roles"], status: "Active" },
-  { name: "Loan Agent", scope: "tenant", desc: "Creates applications, uploads documents and monitors assigned cases.", capabilities: ["Create applications", "Upload documents", "Run Document Processor", "Run Document Validation", "View Photo Comparison"], status: "Active" },
+  { name: "Loan Agent", scope: "tenant", desc: "Creates applications, uploads documents and monitors assigned cases.", capabilities: ["Create applications", "Upload documents", "Run Document Processing", "Run Document Validation", "View Photo Comparison"], status: "Active" },
   { name: "Credit Approver", scope: "tenant", desc: "Reviews submitted applications and records credit decisions.", capabilities: ["View applications", "Record credit decisions", "View AI processing results"], status: "Active" },
   { name: "Collection Agent", scope: "tenant", desc: "Performs property field visits and uploads geo-tagged photos.", capabilities: ["View assigned visits", "Upload field photos", "Update visit status"], status: "Active" },
   { name: "Ops Supervisor", scope: "tenant", desc: "Reviews geo verification results and manages collections operations.", capabilities: ["View all applications", "Review geo results", "Assign field visits", "View audit log"], status: "Active" },
@@ -2665,7 +2618,7 @@ function PlatformRoles() {
       : r));
     setDirty(true);
   };
-  const allCaps = ["Create applications", "Upload documents", "Run Document Processor", "Run Document Validation", "View Photo Comparison", "Manage users", "Configure loan products", "Set up LOS integration", "View audit log", "Manage roles", "Record credit decisions", "View AI processing results", "Assign field visits", "View assigned visits", "Upload field photos", "Update visit status", "View all applications", "Review geo results", "View all applications"];
+  const allCaps = ["Create applications", "Upload documents", "Run Document Processing", "Run Document Validation", "View Photo Comparison", "Manage users", "Configure loan products", "Set up LOS integration", "View audit log", "Manage roles", "Record credit decisions", "View AI processing results", "Assign field visits", "View assigned visits", "Upload field photos", "Update visit status", "View all applications", "Review geo results", "View all applications"];
   const uniqueCaps = [...new Set(allCaps)];
   return (
     <>
@@ -2704,7 +2657,7 @@ function PlatformRoles() {
   );
 }
 
-const ROLE_LIST = ["Tenant admin", "Loan agent", "Credit approver", "Collection agent", "Ops supervisor"];
+const ROLE_LIST = ["Super admin", "Loan agent"];
 
 function Team() {
   const { users, openDialog, toast, setUsers } = useApp();
@@ -2803,7 +2756,7 @@ function StaffInviteEmail() {
   const { go, portalSettings } = useApp();
   return (
     <>
-      <PageHead crumbs={[["Users and roles", "S-04"], ["Staff invite email"]]} title="Staff invite email" sub="Sent when a tenant admin invites a user. Template: “Staff invite”." actions={<Btn onClick={() => go("S-11")}>Edit template</Btn>} />
+      <PageHead crumbs={[["Users and roles", "S-04"], ["Staff invite email"]]} title="Staff invite email" sub="Sent when a super admin invites a user. Template: “Staff invite”." actions={<Btn onClick={() => go("S-11")}>Edit template</Btn>} />
       <div style={{ background: "var(--n100)", padding: 28, borderRadius: 18 }}>
         <EmailFrame from="Merlion Finance via CredOps <no-reply@credops.example>" to="daniel.n@merlionfinance.example" subject="You’re invited to Merlion Finance on CredOps" brand="CredOps" sub="Merlion Finance Pte Ltd">
           <p>Hi Daniel,</p>
@@ -2853,7 +2806,7 @@ function ActivateAccount() {
         <div role="alert">
           <span className="avatar" style={{ width: 52, height: 52, background: "var(--amber-bg)", color: "var(--amber)" }}><Icon name="clock" size={24} /></span>
           <h1 className="mt16">This activation link has expired</h1>
-          <p className="sub mt8">Invite links work once and expire after 72 hours. Ask your tenant admin to resend your invite.</p>
+          <p className="sub mt8">Invite links work once and expire after 72 hours. Ask your super admin to resend your invite.</p>
           <div className="mt24"><Btn onClick={() => setState("valid")}>Back to the valid link</Btn></div>
         </div>
       ) : (
@@ -2939,7 +2892,7 @@ function Profile() {
   const [devices, setDevices] = useState([["Chrome on Windows", "Tampines branch · this device", "Now", true], ["Safari on iPad", "Singapore", "Yesterday, 18:02", false], ["Edge on Windows", "Singapore", "20 Nov, 09:10", false]]);
   const [prefs, setPrefs] = useState({ upload: true, returned: true, expires: true, summary: false });
   const rules = pwOk(pw.n, ["OldPassword1234"]);
-  const prefRows = { agent: [["upload", "A customer finishes uploading requested documents"], ["returned", "An application is returned by credit"], ["expires", "A document request link expires"], ["summary", "Daily summary of AI agent issues"]], approver: [["upload", "An application is sent for approval"], ["returned", "An agent override needs review"], ["summary", "Daily summary of waiting applications"]], collector: [["upload", "A property visit is assigned to me"], ["returned", "A re-upload is requested"]], supervisor: [["upload", "A Geo Verification fails"], ["returned", "Photos have no location data"], ["summary", "Daily summary of warnings"]], admin: [["upload", "A staff invite expires"], ["returned", "An integration callback fails"], ["summary", "Weekly usage summary"]], platform: [["upload", "A tenant finishes onboarding"], ["summary", "Weekly usage summary"]] }[role] || [];
+  const prefRows = { agent: [["upload", "A customer finishes uploading requested documents"], ["returned", "An AI agent check fails"], ["expires", "A document request link expires"], ["summary", "Daily summary of AI agent issues"]], approver: [["upload", "An application is sent for approval"], ["returned", "An agent override needs review"], ["summary", "Daily summary of waiting applications"]], collector: [["upload", "A property visit is assigned to me"], ["returned", "A re-upload is requested"]], supervisor: [["upload", "A Geo Tagging fails"], ["returned", "Photos have no location data"], ["summary", "Daily summary of warnings"]], admin: [["upload", "A staff invite expires"], ["returned", "An integration callback fails"], ["summary", "Daily summary of AI agent results"]], platform: [["upload", "A tenant finishes onboarding"], ["summary", "Weekly usage summary"]] }[role] || [];
   return (
     <>
       <PageHead title="My profile" sub="Your details, password, signed-in devices and email preferences." actions={<Btn kind="primary" onClick={() => toast("Profile saved")}>Save changes</Btn>} />
@@ -2950,7 +2903,7 @@ function Profile() {
             <div className="grid g2 mt16">
               <Field label="Full name"><Input value={v.name} onChange={(name) => setV({ ...v, name })} /></Field>
               <Field label="Mobile (shown to customers)"><Input value={v.mobile} onChange={(mobile) => setV({ ...v, mobile })} /></Field>
-              <Field label="Work email" hint="Changed by your tenant admin."><Input value={`${r.user.toLowerCase().replace(" ", ".")}@merlionfinance.example`} readOnly /></Field>
+              <Field label="Work email" hint="Changed by your super admin."><Input value={`${r.user.toLowerCase().replace(" ", ".")}@merlionfinance.example`} readOnly /></Field>
               <Field label="Role and branch"><Input value={`${r.label}${role !== "platform" ? " · Tampines" : ""}`} readOnly /></Field>
             </div>
           </section>
@@ -2987,7 +2940,7 @@ function WorkspaceSetup() {
     ["Document types", "6 types with fields to extract", true, () => go("S-08"), "Edit"],
     ["Customer portal and notifications", "Link expiry, reminders, customer emails, PDPA notice", false, () => go("S-43"), "Continue"],
     ["Agent settings", "Face match threshold, geo radius, confidence flag", false, () => go("S-10"), "Start"],
-    ["Invite your team", `${new Set(users.map((u) => u.r)).size} of 5 roles has users`, false, () => go("S-04"), "Start"],
+    ["Invite your team", `${new Set(users.map((u) => u.r)).size} of 2 roles has users`, false, () => go("S-04"), "Start"],
   ];
   const done = steps.filter((s) => s[2]).length;
   const next = steps.findIndex((s) => !s[2]);
@@ -3119,7 +3072,7 @@ function PortalSettings() {
   );
 }
 
-/* ── S-44 Reports (tenant admin and ops supervisor) ── */
+/* ── S-44 Reports (super admin) ── */
 function Reports() {
   const { toast, branches, role } = useApp();
   const [range, setRange] = useState("Last 30 days");
@@ -3130,7 +3083,7 @@ function Reports() {
     <div key={l}><div className="row between sm"><span className="sub">{l}</span><b className="num">{typeof v === "number" ? (Number.isInteger(v) ? n(v) : v) : v}</b></div><div className="meter mt4"><i className={c || tone} style={{ width: `${Math.min(100, (typeof v === "number" ? v : parseFloat(v)) / max * 100)}%` }} /></div></div>
   ));
   const agents = [["Aisha Tan", "Tampines", 42, 35, 3, "3.8 days", 4], ["Daniel Ng", "Woodlands", 31, 24, 5, "4.9 days", 2], ["Kelvin Lau", "Jurong East", 28, 25, 1, "4.0 days", 6]].filter((a) => branch === "All branches" || a[1] === branch);
-  const exportCsv = () => { download("credops-report.csv", [["Loan agent", "Branch", "Created", "Sent for approval", "Returned by credit", "Avg created to decision", "Face match overrides"], ...agents].map((r) => r.map((c) => `"${c}"`).join(",")).join("\n"), "text/csv"); toast("Report exported"); };
+  const exportCsv = () => { download("credops-report.csv", [["Loan agent", "Branch", "Created", "Checked", "Flagged", "Avg created to decision", "Face match overrides"], ...agents].map((r) => r.map((c) => `"${c}"`).join(",")).join("\n"), "text/csv"); toast("Report exported"); };
   return (
     <>
       <PageHead title="Reports" sub="Turnaround, document chasing and AI agent outcomes for Merlion Finance." actions={<>
@@ -3144,7 +3097,7 @@ function Reports() {
         { label: "Extracted fields edited", value: "3.1%", note: "Lower is better", spark: [5, 4.6, 4.2, 3.9, 3.5, 3.3, 3.1] },
       ]} />
       <div className="grid g2 mt16">
-        <section className="card pad"><h2>Average days in each stage</h2><div className="col gap16 mt16">{bars([["Documents pending", 1.6], ["Under review", 1.2], ["Sent for approval", 1.0], ["Approved to disbursed", 2.3]], 3, "")}</div><p className="xs muted mt12">Measured from stage changes in each application’s activity log.</p></section>
+        <section className="card pad"><h2>Average days in each stage</h2><div className="col gap16 mt16">{bars([["Documents pending", 1.6], ["Under review", 1.2], ["AI checks complete", 1.0], ["Closed", 2.3]], 3, "")}</div><p className="xs muted mt12">Measured from stage changes in each application’s activity log.</p></section>
         <section className="card pad"><h2>Document requests</h2>
           <div className="row mt16" style={{ gap: 3, height: 18, borderRadius: 99, overflow: "hidden" }} aria-hidden="true">{[[244, "var(--g500)"], [41, "var(--g300)"], [27, "#d98e04"], [56, "#d6453a"]].map(([v, c], i) => <span key={i} style={{ flex: v, background: c }} />)}</div>
           <div className="col mt12" style={{ gap: 6 }}>{[["Completed in time", 244, "var(--g500)"], ["Completed after reminder", 41, "var(--g300)"], ["Link expired", 27, "#d98e04"], ["Re-upload requested", 56, "#d6453a"]].map(([l, v, c]) => <div className="row sm" key={l}><span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: c }} /><span className="grow">{l}</span><b className="num">{n(v)}</b></div>)}</div>
@@ -3153,12 +3106,11 @@ function Reports() {
       <section className="mt24"><p className="eyebrow">By loan agent</p>
         <div className="grid g3 mt8">{agents.map(([name, br, created, sent, ret, avg, ov]) => (
           <article className="card pad" key={name}><div className="row"><Avatar name={name} /><div><div className="b">{name}</div><div className="xs muted">{br}</div></div></div>
-            <div className="col mt16" style={{ gap: 10 }}>{[["Applications created", created, 45], ["Sent for approval", sent, 45], ["Returned by credit", ret, 45]].map(([l, v, m]) => <div key={l}><div className="row between xs"><span className="muted">{l}</span><b className="num">{Math.round(v * k)}</b></div><div className="meter mt4"><i className={l.startsWith("Returned") ? "warn" : ""} style={{ width: `${(v / m) * 100}%` }} /></div></div>)}</div>
+            <div className="col mt16" style={{ gap: 10 }}>{[["Applications created", created, 45], ["Applications checked", sent, 45], ["Checks flagged", ret, 45]].map(([l, v, m]) => <div key={l}><div className="row between xs"><span className="muted">{l}</span><b className="num">{Math.round(v * k)}</b></div><div className="meter mt4"><i className={l.startsWith("Returned") ? "warn" : ""} style={{ width: `${(v / m) * 100}%` }} /></div></div>)}</div>
             <div className="row between mt16 xs" style={{ paddingTop: 12, borderTop: "1px solid var(--line)" }}><span><span className="muted">Avg to decision </span><b>{avg}</b></span><span><span className="muted">Overrides </span><b>{ov}</b></span></div></article>
         ))}</div>
         {!agents.length && <Empty icon="chart" title="No loan agents in this branch">Choose another branch.</Empty>}
       </section>
-      {role === "supervisor" && <p className="xs muted mt12">Ops supervisors see the same reports as tenant admins.</p>}
     </>
   );
 }
@@ -3235,7 +3187,7 @@ function EditProduct() {
               <Field label="Min amount (S$)" error={e("range")}><Input type="number" value={v.min} onChange={(x) => setV({ ...v, min: +x })} /></Field>
               <Field label="Max amount (S$)"><Input type="number" value={v.max} onChange={(x) => setV({ ...v, max: +x })} /></Field>
               <Field label="Min interest rate (% p.a.)" error={e("rateRange")} hint="Loan agents cannot propose a rate below this."><Input type="number" value={v.minRate} step="0.01" onChange={(x) => setV({ ...v, minRate: +x })} /></Field>
-              <Field label="Max interest rate (% p.a.)" hint="Loan agents and credit approvers cannot exceed this."><Input type="number" value={v.maxRate} step="0.01" onChange={(x) => setV({ ...v, maxRate: +x })} /></Field>
+              <Field label="Max interest rate (% p.a.)" hint="Loan agents cannot exceed this."><Input type="number" value={v.maxRate} step="0.01" onChange={(x) => setV({ ...v, maxRate: +x })} /></Field>
               <Field label="Min tenure (months)" error={e("ten")}><Input type="number" value={v.minM} onChange={(x) => setV({ ...v, minM: +x })} /></Field>
               <Field label="Max tenure (months)"><Input type="number" value={v.maxM} onChange={(x) => setV({ ...v, maxM: +x })} /></Field>
               <Field label="Collateral"><Select value={v.collateral} onChange={(collateral) => setV({ ...v, collateral })} options={["None (unsecured)", "Residential property", "Vehicle"]} /></Field>
@@ -3286,9 +3238,9 @@ const TEMPLATES = {
   "Credit decision": ["An update on your application {{loan_number}}", "Dear {{customer_name}},\n\nA decision has been made on your application. {{agent_name}} will be in touch.\n\n{{tenant_name}}"],
   "Withdrawn or cancelled": ["Your application {{loan_number}} has been closed", "Dear {{customer_name}},\n\nYour application is now closed. If this is a mistake, contact {{agent_name}} within 30 days.\n\n{{tenant_name}}"],
   "Visit assigned": ["Visit assigned: {{loan_number}}", "Hi {{agent_name}},\n\nA property visit for {{loan_number}} ({{customer_name}}) is assigned to you. Property: {{application_address}}. Due: {{due_date}}.\n\n{{supervisor_name}}"],
-  "Geo Verification: re-upload request": ["Action needed: re-upload property images for {{loan_number}}", "Hi {{agent_name}},\n\nThe property images you uploaded for loan {{loan_number}} ({{customer_name}}) on {{upload_date}} were captured {{distance}} from the address on the loan application:\n\n{{application_address}}\n\nPlease revisit the property, capture new images with location turned on in the field app, and upload them again in CredOps.\n\nThank you,\n{{supervisor_name}}\n{{tenant_name}}"],
+  "Geo Tagging: re-upload request": ["Action needed: re-upload property images for {{loan_number}}", "Hi {{agent_name}},\n\nThe property images you uploaded for loan {{loan_number}} ({{customer_name}}) on {{upload_date}} were captured {{distance}} from the address on the loan application:\n\n{{application_address}}\n\nPlease revisit the property, capture new images with location turned on in the field app, and upload them again in CredOps.\n\nThank you,\n{{supervisor_name}}\n{{tenant_name}}"],
 };
-const SAMPLE = { agent_name: "Farid", loan_number: "LA-2026-00377", customer_name: "Ahmad Faizal bin Yusof", upload_date: "18 Nov 2026", distance: "about 2.4 km", application_address: "Blk 456 Jurong West Street 41, #08-210, Singapore 640456", supervisor_name: "Mei Ling Wong", tenant_name: "Merlion Finance Pte Ltd", code: "481027", link_expiry: "27 Nov 2026, 10:40", agent_note: "Note from your loan officer.", document_name: "utility bill", due_date: "25 Nov 2026" };
+const SAMPLE = { agent_name: "Kelvin", loan_number: "LA-2026-00377", customer_name: "Ahmad Faizal bin Yusof", upload_date: "18 Nov 2026", distance: "about 2.4 km", application_address: "Blk 456 Jurong West Street 41, #08-210, Singapore 640456", supervisor_name: "Mei Ling Wong", tenant_name: "Merlion Finance Pte Ltd", code: "481027", link_expiry: "27 Nov 2026, 10:40", agent_note: "Note from your loan officer.", document_name: "utility bill", due_date: "25 Nov 2026" };
 const fill = (s) => s.replace(/\{\{(\w+)\}\}/g, (m, k) => SAMPLE[k] ?? m);
 
 
@@ -3302,120 +3254,205 @@ const expiryLabel = (hours) => {
 const docsGot = (a) => (a.items ? a.items.filter((x) => ["Received", "Extracted", "Processing"].includes(x.status)).length : a.docs[0]);
 const docsTotal = (a) => (a.items ? a.items.length : a.docs[1]);
 
+function DonutChart({ segments, total, size = 148 }) {
+  const cx = size / 2, cy = size / 2;
+  const r = size * 0.4;
+  const sw = size * 0.155;
+  const c = 2 * Math.PI * r;
+  let cum = 0;
+  const paths = segments.map((seg) => {
+    const pct = seg.value / (total || 1);
+    const dash = Math.max(0, pct * c - 1.5);
+    const offset = -(cum * c);
+    cum += pct;
+    return { ...seg, dash, offset };
+  });
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flexShrink: 0 }} aria-hidden="true">
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--n200)" strokeWidth={sw} />
+      {paths.map((p, i) => (
+        <circle key={i} cx={cx} cy={cy} r={r} fill="none"
+          stroke={p.color} strokeWidth={sw}
+          strokeDasharray={`${p.dash} ${c}`}
+          strokeDashoffset={p.offset}
+          transform={`rotate(-90 ${cx} ${cy})`}
+          strokeLinecap="butt"
+        />
+      ))}
+      <text x={cx} y={cy + 1} textAnchor="middle" dominantBaseline="central"
+        style={{ fontSize: size * 0.165, fontWeight: 800, fill: "var(--ink)", fontFamily: "inherit" }}>
+        {total}
+      </text>
+    </svg>
+  );
+}
+
 function LoanHome() {
-  const { go, apps } = useApp();
-  const open = apps.filter((a) => !["Disbursed", "Rejected", "Withdrawn", "Cancelled", "Expired"].includes(a.stage));
-  const pending = apps.filter((a) => ["Documents pending", "Under review"].includes(a.stage));
-  const approved = apps.filter((a) => ["Approved", "Offer sent", "Disbursed"].includes(a.stage));
-  const funnel = STAGES.slice(0, 5).map((s) => [s, apps.filter((a) => a.stage === s).length]);
-  const stageColors = ["var(--g200)", "var(--g300)", "var(--g400)", "var(--g600)", "var(--g900)"];
-  const byAgent = Object.entries(
-    apps.reduce((acc, a) => { acc[a.agent] = (acc[a.agent] || 0) + 1; return acc; }, {})
-  ).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  const maxAgentCount = byAgent.length ? byAgent[0][1] : 1;
+  const { go, apps, role } = useApp();
+  const [dateRange, setDateRange] = useState("This month");
+
+  const myName = ROLES[role]?.user;
+  const firstName = myName ? myName.split(" ")[0] : "there";
+  const myApps = apps.filter((a) => a.agent === myName);
+
+  const ACTIVE_STAGES = ["Draft", "Documents pending", "Under review", "Sent for approval", "Offer sent"];
+  const totalApps = myApps.length;
+  const activeApps = myApps.filter((a) => ACTIVE_STAGES.includes(a.stage)).length;
+  const approvedCount = myApps.filter((a) => a.stage === "Approved").length;
+  const closedCount = myApps.filter((a) => ["Rejected", "Withdrawn", "Cancelled", "Expired"].includes(a.stage)).length;
+
+  const lifecycleStages = [
+    { label: "Draft", stage: "Draft", color: "var(--g200)" },
+    { label: "Docs pending", stage: "Documents pending", color: "var(--g300)" },
+    { label: "Under review", stage: "Under review", color: "var(--g500)" },
+    { label: "Sent for approval", stage: "Sent for approval", color: "var(--g700)" },
+    { label: "Offer stage", stage: "Offer sent", color: "var(--g900)" },
+  ].map((s) => ({ ...s, count: myApps.filter((a) => a.stage === s.stage).length }));
+  const totalLifecycle = lifecycleStages.reduce((s, x) => s + x.count, 0);
+
+  const aiAgents = [
+    { icon: "scan", name: "Document Processor", total: 96, desc: "Files extracted across my applications",
+      items: [{ label: "Completed", value: 82, color: "var(--g600)" }, { label: "Processing", value: 10, color: "var(--amber-solid)" }, { label: "Failed", value: 4, color: "var(--red-solid)" }] },
+    { icon: "filecheck", name: "Document Validation", total: 32, desc: "Validation checks run on my documents",
+      items: [{ label: "Passed", value: 26, color: "var(--g600)" }, { label: "Pending", value: 4, color: "var(--amber-solid)" }, { label: "Failed", value: 2, color: "var(--red-solid)" }] },
+    { icon: "face", name: "Photo Comparison", total: 28, desc: "Face match checks for my applications",
+      items: [{ label: "Passed", value: 24, color: "var(--g600)" }, { label: "Pending", value: 3, color: "var(--amber-solid)" }, { label: "Failed", value: 1, color: "var(--red-solid)" }] },
+    { icon: "pin", name: "Geo Verification", total: 16, desc: "Property location verifications for my cases",
+      items: [{ label: "Passed", value: 12, color: "var(--g600)" }, { label: "Pending", value: 3, color: "var(--amber-solid)" }, { label: "Failed", value: 1, color: "var(--red-solid)" }] },
+  ];
+
+  const productDefs = [
+    { label: "Home loan", color: "var(--g700)" },
+    { label: "Personal loan", color: "var(--g400)" },
+    { label: "Vehicle loan", color: "var(--g200)" },
+  ].map((p) => ({ ...p, value: myApps.filter((a) => a.product === p.label).length }));
+  const totalProducts = productDefs.reduce((s, p) => s + p.value, 0) || 1;
+
   return (
     <>
-      <PageHead title="Good afternoon, Aisha" sub="Operational overview of your loan applications." actions={<Btn kind="primary" icon="plus" onClick={() => go("S-45")}>New loan application</Btn>} />
-      <div className="grid g2" style={{ marginBottom: 20 }}>
-        {/* My Open Applications */}
-        <section className="card forest pad" style={{ padding: 24 }}>
-          <div className="row wrap between top">
-            <div>
-              <p className="eyebrow">My Open Applications</p>
-              <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.1, marginTop: 8 }}>{open.length}</div>
-              <p className="sm sub mt4">Active loan applications</p>
+      <PageHead
+        title={`Good morning, ${firstName}`}
+        sub="Monitor your loan portfolio and automated processing."
+        actions={
+          <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+            <Seg label="Date range" value={dateRange} onChange={setDateRange}
+              options={["This week", "This month", "This quarter", "Custom"].map((v) => ({ value: v, label: v }))} />
+            <Btn kind="primary" icon="plus" onClick={() => go("S-45")}>New application</Btn>
+          </div>
+        }
+      />
+
+      {/* Row 1 — Personal Portfolio KPI Cards */}
+      <div className="grid g4" style={{ marginBottom: 16 }}>
+        {[
+          { icon: "folder", label: "Total applications", value: totalApps, sub: "My assigned applications" },
+          { icon: "list", label: "Active applications", value: activeApps, sub: "Currently in progress" },
+          { icon: "checkCircle", label: "Approved", value: approvedCount, sub: "Credit decision recorded", accent: "var(--g700)", chipTone: "ok" },
+          { icon: "ban", label: "Closed / Rejected", value: String(closedCount).padStart(2, "0"), sub: "No longer active", accent: "var(--red)", chipTone: "bad" },
+        ].map(({ icon, label, value, sub, accent, chipTone }) => (
+          <div key={label} className="card" style={{ padding: "16px 20px" }}>
+            <div className="row between" style={{ alignItems: "flex-start", marginBottom: 10 }}>
+              <p className="eyebrow" style={{ lineHeight: 1.3 }}>{label}</p>
+              <span className={`chip ${chipTone || "neutral"}`} style={{ width: 26, height: 26, padding: 0, justifyContent: "center", flexShrink: 0 }}>
+                <Icon name={icon} size={12} />
+              </span>
             </div>
-            <span className="chip" style={{ background: "var(--lime)", color: "var(--g950)" }}><Icon name="folder" size={12} />Open</span>
+            <div className="num" style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1, color: accent || "var(--ink)" }}>{value}</div>
+            <p className="xs sub mt4">{sub}</p>
           </div>
-          <div className="row mt16" style={{ gap: 3, height: 8, borderRadius: 99, overflow: "hidden" }} aria-hidden="true">
-            {funnel.map(([s, n], i) => <span key={s} style={{ flex: n || 0.2, height: "100%", background: stageColors[i] }} />)}
+        ))}
+      </div>
+
+      {/* Row 2 — Application Lifecycle + Loan Product Distribution (side by side) */}
+      <div style={{ display: "grid", gridTemplateColumns: "1.35fr 1fr", gap: 16, marginBottom: 16 }}>
+        <section className="card pad">
+          <div className="row between" style={{ marginBottom: 16 }}>
+            <div>
+              <h2>Application Lifecycle</h2>
+              <p className="xs sub mt4">{totalLifecycle} of my applications in the pipeline</p>
+            </div>
+            <Btn kind="ghost" size="sm" onClick={() => go("S-14")}>View all<Icon name="arrow" size={13} /></Btn>
           </div>
-          <ul style={{ listStyle: "none", padding: 0, margin: "12px 0 0" }}>
-            {funnel.map(([s, n], i) => (
-              <li key={s} className="row sm" style={{ padding: "3px 0" }}>
-                <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: 3, background: stageColors[i], flexShrink: 0 }} />
-                <span className="grow">{s}</span><b className="num">{n}</b>
-              </li>
+          <div style={{ display: "flex", gap: 3, height: 12, borderRadius: 99, overflow: "hidden", marginBottom: 14 }} role="img" aria-label="My application lifecycle distribution">
+            {lifecycleStages.map(({ label, count, color }) => (
+              <button key={label}
+                style={{ flex: Math.max(count, 0.3), height: "100%", background: color, border: 0, cursor: "pointer", padding: 0 }}
+                onClick={() => go("S-14")}
+                title={`${label}: ${count} application${count === 1 ? "" : "s"}`}
+              />
             ))}
-          </ul>
-          <div className="mt16"><Btn kind="lime" size="sm" onClick={() => go("S-14")}>View all applications<Icon name="arrow" size={13} /></Btn></div>
-        </section>
-
-        {/* Loan Approval Counts */}
-        <section className="card forest pad" style={{ padding: 24 }}>
-          <div className="row wrap between top">
-            <div>
-              <p className="eyebrow">Loan Approval Counts</p>
-              <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.1, marginTop: 8 }}>{approved.length}</div>
-              <p className="sm sub mt4">Approved, offer sent or disbursed</p>
-            </div>
-            <span className="chip" style={{ background: "var(--lime)", color: "var(--g950)" }}><Icon name="check" size={12} />Approved</span>
           </div>
-          <div className="col mt16" style={{ gap: 8 }}>
-            {[["Approved", "ok"], ["Offer sent", "live"], ["Disbursed", "ok"]].map(([s, tone]) => {
-              const cnt = apps.filter((a) => a.stage === s).length;
-              return (
-                <div key={s} className="row between glass" style={{ padding: "10px 14px", borderRadius: 10 }}>
-                  <div className="row gap6"><Chip tone={tone}>{s}</Chip></div>
-                  <span style={{ fontWeight: 800, fontSize: 20, color: "#fff" }}>{cnt}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Pending Applications */}
-        <section className="card forest pad" style={{ padding: 24 }}>
-          <div className="row wrap between top">
-            <div>
-              <p className="eyebrow">Pending Applications</p>
-              <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.1, marginTop: 8 }}>{pending.length}</div>
-              <p className="sm sub mt4">Requiring action or review</p>
-            </div>
-            <span className="chip" style={{ background: "var(--amber-bg)", color: "var(--amber)", border: "1px solid var(--amber-line)" }}><Icon name="clock" size={12} />Pending</span>
-          </div>
-          <div className="col mt16" style={{ gap: 8 }}>
-            {[["Documents pending", "live"], ["Under review", "warn"]].map(([s, tone]) => {
-              const cnt = apps.filter((a) => a.stage === s).length;
-              return (
-                <div key={s} className="row between glass" style={{ padding: "10px 14px", borderRadius: 10 }}>
-                  <div className="row gap6"><Chip tone={tone}>{s}</Chip></div>
-                  <span style={{ fontWeight: 800, fontSize: 20, color: "#fff" }}>{cnt}</span>
-                </div>
-              );
-            })}
-            <div className="row between glass" style={{ padding: "10px 14px", borderRadius: 10 }}>
-              <div className="row gap6"><Chip tone="bad">Returned by credit</Chip></div>
-              <span style={{ fontWeight: 800, fontSize: 20, color: "#fff" }}>{apps.filter((a) => a.returned && a.stage === "Under review").length}</span>
-            </div>
-          </div>
-        </section>
-
-        {/* Applications by Agent */}
-        <section className="card forest pad" style={{ padding: 24 }}>
-          <div className="row wrap between top">
-            <div>
-              <p className="eyebrow">Applications by Agent</p>
-              <div style={{ fontSize: 48, fontWeight: 800, letterSpacing: "-.04em", lineHeight: 1.1, marginTop: 8 }}>{byAgent.length}</div>
-              <p className="sm sub mt4">Active agents with applications</p>
-            </div>
-            <span className="chip" style={{ background: "var(--lime)", color: "var(--g950)" }}><Icon name="users" size={12} />Agents</span>
-          </div>
-          <div className="col mt16" style={{ gap: 10 }}>
-            {byAgent.map(([agent, cnt]) => (
-              <div key={agent} style={{ gap: 8 }}>
-                <div className="row between xs mb4" style={{ marginBottom: 4 }}>
-                  <span style={{ color: "var(--g200)", fontWeight: 600 }}>{agent}</span>
-                  <span style={{ color: "#fff", fontWeight: 800 }}>{cnt}</span>
-                </div>
-                <div style={{ height: 6, borderRadius: 99, background: "rgba(255,255,255,.18)" }}>
-                  <div style={{ height: "100%", borderRadius: 99, background: "var(--lime)", width: `${(cnt / maxAgentCount) * 100}%` }} />
-                </div>
+          <div style={{ display: "flex", gap: 3 }}>
+            {lifecycleStages.map(({ label, count, color }) => (
+              <div key={label} style={{ flex: Math.max(count, 0.3), minWidth: 0, paddingRight: 2 }}>
+                <div style={{ width: 8, height: 8, borderRadius: 2, background: color, marginBottom: 4 }} />
+                <div className="xs" style={{ fontWeight: 600, color: "var(--ink2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
+                <div className="xs num" style={{ color: "var(--ink3)", fontWeight: 700 }}>{count}</div>
               </div>
             ))}
           </div>
         </section>
+
+        <section className="card pad">
+          <h2 style={{ marginBottom: 4 }}>Loan Product Distribution</h2>
+          <p className="xs sub" style={{ marginBottom: 16 }}>My applications by product</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+            <DonutChart segments={productDefs} total={totalProducts} size={130} />
+            <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
+              {productDefs.map(({ label, value, color }) => (
+                <div key={label} style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                    <span style={{ width: 10, height: 10, borderRadius: 3, background: color, flexShrink: 0 }} />
+                    <span className="sm">{label}</span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                    <span style={{ fontWeight: 700 }}>{value}</span>
+                    <span className="xs sub">{Math.round(value / totalProducts * 100)}%</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       </div>
+
+      {/* Row 3 — AI Processing Overview */}
+      <section>
+        <div style={{ marginBottom: 12 }}>
+          <h2>AI Processing Overview</h2>
+          <p className="xs sub mt4">Automated verification across my assigned applications</p>
+        </div>
+        <div className="grid g2">
+          {aiAgents.map(({ icon, name, total, desc, items }) => (
+            <div key={name} className="card" style={{ padding: "16px 20px" }}>
+              <div style={{ display: "flex", gap: 12, marginBottom: 14, alignItems: "flex-start" }}>
+                <span style={{ width: 38, height: 38, borderRadius: 10, background: "var(--g50)", border: "1px solid var(--g200)", display: "grid", placeItems: "center", color: "var(--g700)", flexShrink: 0 }}>
+                  <Icon name={icon} size={18} />
+                </span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, lineHeight: 1.3 }}>{name}</div>
+                  <div className="xs sub mt4">{desc}</div>
+                </div>
+                <div className="num" style={{ fontSize: 24, fontWeight: 800, letterSpacing: "-.03em", lineHeight: 1, flexShrink: 0 }}>{total}</div>
+              </div>
+              <div style={{ display: "flex", height: 7, borderRadius: 99, overflow: "hidden", marginBottom: 10, gap: 2 }}>
+                {items.map(({ label, value, color }) => (
+                  <div key={label} style={{ flex: value, background: color }} aria-hidden="true" />
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+                {items.map(({ label, value, color }) => (
+                  <div key={label} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    <span style={{ width: 8, height: 8, borderRadius: 2, background: color, flexShrink: 0 }} aria-hidden="true" />
+                    <span className="xs" style={{ color: "var(--ink3)" }}>{label}</span>
+                    <span className="xs num" style={{ fontWeight: 700 }}>{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     </>
   );
 }
@@ -3429,13 +3466,13 @@ function SealLegend() {
     </div>
   );
 }
-function ViewSwitch({ value }) {
-  const { go } = useApp();
-  return <Seg label="Layout" value={value} onChange={(v) => go(v)} options={[{ value: "S-14", label: "List", icon: "list" }, { value: "S-15", label: "Pipeline", icon: "columns" }]} />;
+function ViewSwitch({ value, onChange }) {
+  return <Seg label="Layout" value={value} onChange={onChange} options={[{ value: "List", label: "List", icon: "list" }, { value: "Pipeline", label: "Pipeline", icon: "columns" }]} />;
 }
 
 function Applications() {
   const { go, role, apps } = useApp();
+  const [layout, setLayout] = useState("List");
   const [q, setQ] = useState("");
   const [stage, setStage] = useState("All");
   const [product, setProduct] = useState("All products");
@@ -3445,7 +3482,8 @@ function Applications() {
   return (
     <>
       <PageHead title="Loan applications" sub="Created in CredOps or received from your LOS. All keyed by loan application number."
-        actions={<><ViewSwitch value="S-14" />{role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-45")}>New loan application</Btn>}</>} />
+        actions={<><ViewSwitch value={layout} onChange={setLayout} />{role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-16")}>New loan application</Btn>}</>} />
+      {layout === "Pipeline" ? <PipelineBoard /> : <>
       <div className="row wrap gap6" style={{ marginBottom: 12 }}><Filters label="Stage" value={stage} onChange={setStage} options={stageOpts} /></div>
       <div className="row wrap">
         <input className="input" style={{ maxWidth: 300 }} aria-label="Search LAN or customer name" placeholder="Search LAN or customer name" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -3466,18 +3504,19 @@ function Applications() {
           </button>
         ))}
         {!rows.length && <Empty icon="search" title="No applications match">Clear a filter or search by the last digits of the LAN.</Empty>}
-      </div>
+      </div></>}
     </>
   );
 }
 
-function Pipeline() {
-  const { go, role, apps } = useApp();
+function Pipeline() { return <PipelineBoard withHead />; }
+function PipelineBoard({ withHead }) {
+  const { go, apps } = useApp();
   const extra = OTHER_STAGES.reduce((n, s) => n + apps.filter((a) => a.stage === s).length, 0);
   return (
     <>
-      <PageHead title="Pipeline" sub={`Value and workload at each stage. ${extra} offer-sent, rejected, withdrawn, cancelled or expired applications stay in the list view.`}
-        actions={<><ViewSwitch value="S-15" />{role === "agent" && <Btn kind="primary" icon="plus" onClick={() => go("S-45")}>New loan application</Btn>}</>} />
+      {withHead && <PageHead title="Pipeline" />}
+      <p className="sm sub" style={{ marginBottom: 10 }}>Value and workload at each stage. {extra} offer-sent, rejected, withdrawn, cancelled or expired applications stay in the list view.</p>
       <div style={{ marginBottom: 14 }}><SealLegend /></div>
       <div className="board" tabIndex={0} aria-label="Pipeline board">
         {STAGES.map((s, i) => {
@@ -3657,12 +3696,12 @@ function ReuploadDialog({ onClose, lan, doc }) {
   );
 }
 
-/* ── S-50 Assign property visit (dialog; loan agent and ops supervisor) ── */
+/* ── S-50 Assign property visit (dialog; loan agent and super admin) ── */
 function AssignVisitDialog({ onClose, lan }) {
   const { apps, users, visits, setVisits, patchApp, toast, role } = useApp();
   const [target, setTarget] = useState(lan || "LA-2026-00418");
   const a = apps.find((x) => x.lan === target) || apps[0];
-  const collectors = users.filter((u) => u.r === "Collection agent" && u.s === "Active");
+  const collectors = users.filter((u) => u.r === "Loan agent" && u.s === "Active");
   const [type, setType] = useState("Pre-approval inspection");
   const [due, setDue] = useState("2026-11-25");
   const [who, setWho] = useState(collectors[0]?.n);
@@ -3671,9 +3710,9 @@ function AssignVisitDialog({ onClose, lan }) {
   const status = due < "2026-11-25" ? "Overdue" : due === "2026-11-25" ? "Due today" : "Scheduled";
   const label = due === "2026-11-25" ? "Today" : new Date(due).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   return (
-    <Overlay title="Assign property visit" sub={`${a.lan} · ${a.name}. The collection agent sees this on My assigned visits and uploads geotagged photos for Geo Verification.`} onClose={onClose}
+    <Overlay title="Assign property visit" sub={`${a.lan} · ${a.name}. The assigned loan agent uploads geotagged site photos for Geo Tagging.`} onClose={onClose}
       footer={<><Btn onClick={onClose}>Cancel</Btn><Btn kind="primary" disabled={!who} onClick={() => {
-        setVisits([{ lan: a.lan, customer: a.name, address: a.address, type, by: role === "supervisor" ? "Mei Ling Wong" : "Aisha Tan", due: label, status, collector: who, note }, ...visits.filter((x) => !(x.lan === a.lan && x.status !== "Uploaded"))]);
+        setVisits([{ lan: a.lan, customer: a.name, address: a.address, type, by: role === "admin" ? "Nora Abdullah" : "Aisha Tan", due: label, status, collector: who, note }, ...visits.filter((x) => !(x.lan === a.lan && x.status !== "Uploaded"))]);
         patchApp(a.lan, { visit: { agent: who, due: label.toLowerCase() } }, `Visit assigned to ${who}`);
         toast(`Visit assigned. ${who} was emailed`); onClose();
       }}>Assign visit</Btn></>}>
@@ -3681,7 +3720,7 @@ function AssignVisitDialog({ onClose, lan }) {
         {!lan && <Field label="Application"><Select value={target} onChange={setTarget} options={apps.map((x) => x.lan)} /></Field>}
         <Field label="Property address" hint="Comes from the application."><Input value={a.address} readOnly /></Field>
         <div className="grid g2"><Field label="Visit type"><Select value={type} onChange={setType} options={["Pre-approval inspection", "Collection visit", "Re-visit"]} /></Field><Field label="Due by"><Input type="date" value={due} onChange={setDue} /></Field></div>
-        <Field label="Assign to">{collectors.length ? <select className="input" value={who} onChange={(e) => setWho(e.target.value)}>{collectors.map((c) => <option key={c.n} value={c.n}>{c.n} · {c.b} · {open(c.n)} open visits</option>)}</select> : <Input value="No active collection agents" readOnly />}</Field>
+        <Field label="Assign to">{collectors.length ? <select className="input" value={who} onChange={(e) => setWho(e.target.value)}>{collectors.map((c) => <option key={c.n} value={c.n}>{c.n} · {c.b} · {open(c.n)} open visits</option>)}</select> : <Input value="No active loan agents" readOnly />}</Field>
         <Field label="Note"><Area rows={3} value={note} onChange={setNote} /></Field>
       </div>
     </Overlay>
@@ -3737,12 +3776,12 @@ function WithdrawDialog({ onClose, lan }) {
 }
 
 /* ── S-17 / S-48 Application detail ── */
-function ApplicationDetail({ forceLan }) {
+function ApplicationDetail({ forceLan, variant }) {
   const { go, lan: ctxLan, role, toast, apps, patchApp, openDialog, meta } = useApp();
   const lan = forceLan || ctxLan;
   const a = apps.find((x) => x.lan === lan) || apps[0];
   const [tab, setTab] = useState(meta?.tab || "Overview");
-  const [activeStep, setActiveStep] = useState(0);
+  const [activeStep, setActiveStep] = useState(meta?.step ?? 0);
   const [modal, setModal] = useState(null);
   const [note, setNote] = useState("");
   const [approver, setApprover] = useState("Rajesh Kumar");
@@ -3755,30 +3794,32 @@ function ApplicationDetail({ forceLan }) {
   const open = a.checks.filter((c) => c === "bad").length;
   const at = { Draft: 0, "Documents pending": 1, "Under review": 2, "Sent for approval": 3, Approved: 4, "Offer sent": 4, Disbursed: 6, Rejected: 3, Withdrawn: 1, Cancelled: 1, Expired: 1 }[a.stage];
   const missing = items.filter((x) => x.req && x.status === "Customer yet to upload").length;
-  const results = a.req && !rich && a.stage === "Documents pending"
-    ? [["compare", "Document Validation", "wait", "Waiting", "Runs when both documents are ready", "S-20"], ["face", "Photo Comparison", "wait", "Waiting", "Runs when the KYC photos arrive", "S-24"]]
-    : rich
-      ? [["compare", "Document Validation", "bad", "1 mismatch", "Application vs NRIC: address", "S-21"], ["face", "Photo Comparison", "bad", "Fail", "NRIC 91% · Passport 64%", "S-25"]]
-      : [["compare", "Document Validation", a.checks[1], null, a.note, "S-20"], ["face", "Photo Comparison", a.checks[2], null, a.note, "S-24"]];
+  const docWord = docsGot({ items });
+  const results = [
+    ["scan", "Document Processing", a.checks[0] === "wait" ? "wait" : a.checks[0], a.checks[0] === "wait" ? "Waiting" : null, a.checks[0] === "wait" ? "Runs when documents arrive" : `${docWord} of ${items.length} documents read`, 0],
+    ["compare", "Document Validation", a.checks[1], rich ? "1 mismatch" : a.checks[1] === "wait" ? "Waiting" : null, rich ? "Application vs NRIC: address" : a.checks[1] === "wait" ? "Runs when both documents are ready" : a.note, 1],
+    ["face", "Photo Comparison", a.checks[2], rich ? "Fail" : a.checks[2] === "wait" ? "Waiting" : null, rich ? "NRIC 91% · Passport 64%" : a.checks[2] === "wait" ? "Runs when the KYC photos arrive" : a.note, 2],
+    ["pin", "Geo Tagging", a.visit ? "ok" : "wait", a.visit ? "Visit set" : "No visit", a.visit ? `Visit by ${a.visit.agent} · due ${a.visit.due}` : "Assign a property visit", 3],
+  ];
   const word = { ok: "Passed", warn: "Override", bad: "Fail", wait: "Pending" };
   const nric = a.nric || "";
   const accept = (s) => patchApp(a.lan, { suggest: a.suggest.filter((x) => x.k !== s.k), ...(s.k === "nric" ? { nric: s.v } : {}), ...(s.k === "employer" ? { employer: s.v } : {}) }, `Accepted ${s.f} from ${s.src}`);
-  const viewData = (it) => (rich ? go("S-19", a.lan) : toast("Extraction detail is available for LA-2026-00418 in this prototype"));
+  const viewData = (it) => (rich ? (setTab("Workflow"), setActiveStep(0)) : toast("Extraction detail is available for LA-2026-00418 in this prototype"));
   return (
     <>
       <PageHead crumbs={[["Loan applications", "S-14"], [a.lan]]} title={a.name}
         actions={canAct && (closed
           ? <Btn kind="primary" icon="undo" onClick={() => { patchApp(a.lan, { stage: "Documents pending", closed: null, note: "Reopened" }, "Reopened"); toast("Application reopened"); }}>Reopen application</Btn>
           : ["Draft", "Documents pending", "Under review"].includes(a.stage) ? <>
-            <Menu label="More" items={[{ label: "Assign property visit", icon: "pin", onClick: () => openDialog("S-50", { lan: a.lan }) }, { label: "Reassign loan agent", icon: "swap", onClick: () => openDialog("S-51", { lan: a.lan }) }, { label: "Withdraw or cancel", icon: "ban", onClick: () => openDialog("S-52", { lan: a.lan }) }]} />
-            <Btn icon="mail" onClick={() => openDialog("S-47", { lan: a.lan })}>Request documents</Btn>
-            <Btn kind="primary" icon="send" disabled={a.stage !== "Under review"} title={a.stage !== "Under review" ? "Available once documents are in and the application is under review" : undefined} onClick={() => setModal("send")}>Send for approval</Btn></>
-            : ["Approved", "Offer sent"].includes(a.stage) ? <Btn kind="primary" icon="filecheck" onClick={() => go("S-53", a.lan)}>Record offer and disbursement</Btn> : null)}>
+            <Btn icon="swap" onClick={() => openDialog("S-51", { lan: a.lan })}>Reassign loan agent</Btn>
+            <Btn icon="ban" onClick={() => openDialog("S-52", { lan: a.lan })}>Withdraw or cancel</Btn>
+            {FUTURE.creditApproval && <Btn kind="primary" icon="send" disabled={a.stage !== "Under review"} title={a.stage !== "Under review" ? "Available once documents are in and the application is under review" : undefined} onClick={() => setModal("send")}>Send for approval</Btn>}</>
+            : FUTURE.creditApproval && ["Approved", "Offer sent"].includes(a.stage) ? <Btn kind="primary" icon="filecheck" onClick={() => go("S-53", a.lan)}>Record offer and disbursement</Btn> : null)}>
         <div className="row wrap mt8"><span className="tag mono">{a.lan}</span><span className="sm sub">{a.product} · <b>{money(a.amount)}</b> · {a.term} · {a.branch} · Loan agent {a.agent}</span><Chip tone={STAGE_TONE[a.stage]}>{a.stage}</Chip><span className="tag"><Icon name={ext ? "plug" : "grid"} size={12} />{ext ? "External LOS" : "CredOps LOS"}</span></div>
       </PageHead>
       {ext && <div className="banner" style={{ marginBottom: 16 }}><Icon name="lock" /><div><b>Application data is read-only.</b> It comes from your LOS. Agent checks work as usual.</div></div>}
       {closed && <div className="banner warn" style={{ marginBottom: 16 }}><Icon name="ban" /><div><b>{a.stage}{a.closed ? ` · ${a.closed.reason}` : ""}.</b> Portal access and the document link are off and agent runs have stopped. It can be reopened within 30 days.</div></div>}
-      {a.returned && a.stage === "Under review" && (
+      {FUTURE.creditApproval && a.returned && a.stage === "Under review" && (
         <section className="banner bad" style={{ marginBottom: 16 }} aria-label="Returned by credit">
           <Icon name="undo" size={20} />
           <div className="grow"><div className="b">Returned by {a.returned.by} (credit approver) on {a.returned.at}</div><p className="sm">“{a.returned.note}”</p>
@@ -3790,14 +3831,13 @@ function ApplicationDetail({ forceLan }) {
       <section className="card pad-sm" style={{ marginBottom: 18 }}>
         <ol className="journey" aria-label="Application stage">{["Created", "Documents", "Review", "Credit decision", "Offer", "Disbursement"].map((s, i) => <li key={s} className={i < at ? "done" : i === at ? "now" : ""} aria-current={i === at ? "step" : undefined}>{s}</li>)}</ol>
       </section>
-      <Tabs value={tab} onChange={setTab} options={["Overview", "AI Processing"]} />
+      <Tabs value={tab} onChange={setTab} options={["Overview", "Workflow"]} />
       {tab === "Overview" && (
         <div className="split">
           <div className="col gap16">
             <section className="card pad">
-              <div className="card-h"><h2>{a.req ? "Requested documents" : "Documents"}</h2>
-                {canAct && <div className="row">{a.req && <Btn size="sm" icon="refresh" onClick={() => { patchApp(a.lan, { req: { ...a.req, expired: false, expires: expiryLabel(48), sentAt: stamp() } }, "Link resent"); toast("New link emailed. Valid 48 hours"); }}>Resend link</Btn>}<Btn size="sm" icon="plus" onClick={() => openDialog("S-47", { lan: a.lan })}>Add</Btn></div>}</div>
-              {a.req && (
+              <div className="card-h"><h2>Documents</h2></div>
+              {FUTURE.customerPortal && a.req && (
                 <div className="sm sub" style={{ marginBottom: 12 }}>
                   <div className="row wrap gap16"><span>Sent {a.req.sentAt} to <b>{a.req.to}</b></span><span className="row gap4">{a.req.verified ? <><Icon name="check" size={13} />Email verified {a.req.verified}</> : <><Icon name="clock" size={13} />Email not verified yet</>}</span><span className={a.req.expired ? "b" : ""} style={{ color: a.req.expired ? "var(--red)" : undefined }}>{a.req.expired ? `Link expired ${a.req.expires}` : `Link expires ${a.req.expires}`}</span></div>
                   {a.req.reminder && !a.req.expired && <div className="xs muted mt4">Reminder {a.req.reminder} if still missing</div>}
@@ -3817,10 +3857,7 @@ function ApplicationDetail({ forceLan }) {
                     <div className="row wrap gap6" style={{ justifyContent: "flex-end" }}>
                       <Chip tone={it.flag ? "warn" : docTone(it.status)} icon={DOC_STATUS_ICON[it.status]}>{it.flag || it.status}</Chip>
                       {["Extracted", "Received", "Processing"].includes(it.status) && !(it.status === "Processing") && <button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => viewData(it)}>View data</button>}
-                      {canAct && ["Extracted", "Received"].includes(it.status) && <button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => openDialog("S-49", { lan: a.lan, doc: it.name })}>Re-upload</button>}
-                      {canAct && it.status === "Could not read" && <button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => openDialog("S-49", { lan: a.lan, doc: it.name })}>Request re-upload</button>}
-                      {canAct && it.status === "Customer yet to upload" && a.req && <button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => { patchApp(a.lan, {}, `Reminder sent for ${it.name}`); toast(`Reminder emailed for ${it.name}`); }}>Remind</button>}
-                      {canAct && it.status === "Customer yet to upload" && !a.req && <label className="xs b" style={{ color: "var(--g700)", cursor: "pointer" }}>Upload<input type="file" aria-label={`Upload ${it.name}`} style={{ position: "absolute", opacity: 0, width: 1 }} onChange={(e) => { if (e.target.files[0]) { patchApp(a.lan, { items: items.map((x) => (x.name === it.name ? { ...x, status: "Processing", file: e.target.files[0].name, by: "Aisha Tan", received: stamp() } : x)) }, `Uploaded ${it.name}`); toast("Uploaded. Extraction started"); } }} /></label>}
+                      {canAct && it.status === "Customer yet to upload" && <label className="xs b" style={{ color: "var(--g700)", cursor: "pointer" }}>Upload<input type="file" aria-label={`Upload ${it.name}`} style={{ position: "absolute", opacity: 0, width: 1 }} onChange={(e) => { if (e.target.files[0]) { patchApp(a.lan, { items: items.map((x) => (x.name === it.name ? { ...x, status: "Processing", file: e.target.files[0].name, by: "Aisha Tan", received: stamp() } : x)) }, `Uploaded ${it.name}`); toast("Uploaded. Extraction started"); } }} /></label>}
                     </div>
                   </div>
                 ))}
@@ -3844,7 +3881,7 @@ function ApplicationDetail({ forceLan }) {
                     </div>
                     <div className="row wrap gap6" style={{ justifyContent: "flex-end" }}>
                       <Chip tone={sd.idpStatus === "done" ? "ok" : sd.idpStatus === "processing" ? "warn" : "neutral"}>{sd.status}</Chip>
-                      {sd.idpStatus === "done" && <button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => setActiveStep(0) || setTab("AI Processing")}>View extracted data</button>}
+                      {sd.idpStatus === "done" && <button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => setActiveStep(0) || setTab("Workflow")}>View extracted data</button>}
                     </div>
                   </div>
                 ))}
@@ -3852,14 +3889,14 @@ function ApplicationDetail({ forceLan }) {
             )}
             {a.suggest?.length > 0 && (
               <section className="card pad">
-                <div className="card-h"><div><h2>Suggested from documents</h2><p className="xs muted">The Intelligent Document Processor found these details. Accept them to fill the application instead of typing.</p></div>
+                <div className="card-h"><div><h2>Suggested from documents</h2><p className="xs muted">The Document Processing found these details. Accept them to fill the application instead of typing.</p></div>
                   {canAct && <Btn size="sm" onClick={() => { patchApp(a.lan, { suggest: a.suggest.filter((s) => s.same || s.c < 85), nric: a.suggest.find((s) => s.k === "nric")?.v || a.nric }, "Accepted suggested data"); toast("Suggested data accepted"); }}>Accept all</Btn>}</div>
                 <div className="stack" style={{ gap: 6 }}>
                   {a.suggest.map((s) => (
                     <div key={s.k} className="row wrap card pad-sm">
                       <div style={{ width: 150 }}><div className="eyebrow">{s.f}</div></div><div className="grow mono sb sm" style={{ minWidth: 180 }}>{s.v}{s.same && <div className="xs muted" style={{ fontFamily: "var(--font)" }}>Same as entered</div>}</div>
                       <span className="xs muted">{s.src}</span><Chip tone={s.c < 85 ? "warn" : "ok"}>{s.c}%</Chip>
-                      {s.same ? <span className="xs muted">Matches</span> : s.c < 85 ? <Btn size="sm" onClick={() => go("S-19", "LA-2026-00418")}>Review</Btn> : canAct ? <Btn size="sm" kind="ghost" onClick={() => accept(s)}>Accept</Btn> : null}
+                      {s.same ? <span className="xs muted">Matches</span> : s.c < 85 ? <Btn size="sm" onClick={() => { setTab("Workflow"); setActiveStep(0); }}>Review</Btn> : canAct ? <Btn size="sm" kind="ghost" onClick={() => accept(s)}>Accept</Btn> : null}
                     </div>
                   ))}
                 </div>
@@ -3867,19 +3904,13 @@ function ApplicationDetail({ forceLan }) {
             )}
             <section className="card pad">
               <div className="card-h"><div className="row"><Seal checks={a.checks} size={52} /><div><h2>Assurance</h2><p className="xs muted">{open ? `${open} check${open > 1 ? "s" : ""} failed` : a.note}</p></div></div></div>
-              <div className="grid g3">
-                {results.map(([ic, n, st, label, text, to]) => (
-                  <button type="button" key={n} className="card pad-sm lift" onClick={() => go(to, a.lan)}>
+              <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(210px,1fr))" }}>
+                {results.map(([ic, n, st, label, text, step]) => (
+                  <button type="button" key={n} className="card pad-sm lift" onClick={() => { setTab("Workflow"); setActiveStep(step); }}>
                     <span className="row between"><Icon name={ic} /><Chip tone={st === "wait" ? "neutral" : st}>{label || word[st]}</Chip></span>
-                    <span className="b mt8" style={{ display: "block" }}>{n}</span><span className="xs muted" style={{ display: "block" }}>{text}</span><span className="xs b mt8" style={{ display: "block", color: "var(--g700)" }}>Open result →</span>
+                    <span className="b mt8" style={{ display: "block" }}>{n}</span><span className="xs muted" style={{ display: "block" }}>{text}</span><span className="xs b mt8" style={{ display: "block", color: "var(--g700)" }}>Open in workflow →</span>
                   </button>
                 ))}
-                <div className="card pad-sm" style={{ borderStyle: "dashed" }}>
-                  <div className="row between"><Icon name="pin" /><Chip icon="lock">Ops supervisor only</Chip></div>
-                  <div className="b mt8">Geo Verification</div>
-                  <div className="xs muted">{a.visit ? `Visit assigned to ${a.visit.agent} · due ${a.visit.due}.` : "No visit assigned yet."} Results go to the ops supervisor only.</div>
-                  {canAct && <div className="row gap6 mt8"><button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => openDialog("S-50", { lan: a.lan })}>{a.visit ? "Change visit →" : "Assign visit →"}</button><button type="button" className="xs b" style={{ color: "var(--g700)" }} onClick={() => go("S-28", a.lan)}>Upload photos →</button></div>}
-                </div>
               </div>
             </section>
           </div>
@@ -3897,7 +3928,7 @@ function ApplicationDetail({ forceLan }) {
                 {[["Product", a.product], ["Amount", money(a.amount)], ["Tenure", a.term], ["Source", a.source], ["Loan agent", a.agent], ...(a.decision ? [["Decision", `${a.decision.type} · ${money(a.decision.amount)} · ${a.decision.months} months`]] : []), ...(a.proposedRate ? [["Proposed rate", `${a.proposedRate}% p.a.`]] : [])].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}
               </dl>
             </section>
-            {a.portal && (
+            {FUTURE.customerPortal && a.portal && (
               <section className="card tint pad">
                 <div className="row between"><h2>Customer portal access</h2><Chip tone={a.portal.status === "Active" ? "ok" : "neutral"}>{a.portal.status}</Chip></div>
                 <dl className="col mt12" style={{ margin: "12px 0 0", gap: 6 }}>{[["Email verified", a.portal.verified], ["PDPA consent", a.portal.consent], ["Last sign-in", a.portal.last]].map(([k, x]) => <div key={k} className="row between gap16"><dt className="sm muted">{k}</dt><dd className="sm sb" style={{ margin: 0 }}>{x}</dd></div>)}</dl>
@@ -3909,110 +3940,115 @@ function ApplicationDetail({ forceLan }) {
           </div>
         </div>
       )}
-      {tab === "AI Processing" && (() => {
+      {tab === "Workflow" && (() => {
         const stepDefs = [
-          {
-            id: "doc-proc", icon: "scan", title: "Document Processor",
-            status: a.checks[0] === "wait" ? "pending" : a.checks[0] === "bad" ? "review" : "done",
-          },
-          {
-            id: "doc-valid", icon: "compare", title: "Document Validation",
-            status: a.checks[1] === "wait" ? "pending" : a.checks[1] === "bad" ? "failed" : a.checks[1] === "warn" ? "review" : "done",
-          },
-          {
-            id: "photo-comp", icon: "face", title: "Photo Comparison",
-            status: a.checks[2] === "wait" ? "pending" : a.checks[2] === "bad" ? "failed" : a.checks[2] === "warn" ? "review" : "done",
-          },
-          {
-            id: "geo-ver", icon: "pin", title: "Geo Verification",
-            status: a.visit ? "done" : "pending",
-          },
-          {
-            id: "result", icon: "filecheck", title: "Result and Status",
-            status: a.stage === "Approved" || a.stage === "Disbursed" ? "done" : a.stage === "Rejected" ? "failed" : a.returned ? "review" : "pending",
-          },
+          { id: "doc-proc", icon: "scan", title: "Document Processing", status: a.checks[0] === "wait" ? "pending" : a.checks[0] === "bad" ? "review" : "done" },
+          { id: "doc-valid", icon: "compare", title: "Document Validation", status: a.checks[1] === "wait" ? "pending" : a.checks[1] === "bad" ? "failed" : a.checks[1] === "warn" ? "review" : "done" },
+          { id: "photo-comp", icon: "face", title: "Photo Comparison", status: a.checks[2] === "wait" ? "pending" : a.checks[2] === "bad" ? "failed" : a.checks[2] === "warn" ? "review" : "done" },
+          { id: "geo-tag", icon: "pin", title: "Geo Tagging", status: a.visit ? "done" : "pending" },
         ];
-        const statusMeta = {
-          done: { tone: "ok", label: "Completed" },
-          failed: { tone: "bad", label: "Failed" },
-          review: { tone: "warn", label: "Needs review" },
-          pending: { tone: "neutral", label: "Pending" },
-        };
+        const statusMeta = { done: { tone: "ok", label: "Completed" }, failed: { tone: "bad", label: "Failed" }, review: { tone: "warn", label: "Needs review" }, pending: { tone: "neutral", label: "Pending" } };
         const stepIcons = {
           done: { name: "check", color: "var(--g600)", bg: "var(--g100)", border: "var(--g300)" },
           failed: { name: "x", color: "var(--red)", bg: "var(--red-bg)", border: "var(--red-line)" },
           review: { name: "alert", color: "var(--amber)", bg: "var(--amber-bg)", border: "var(--amber-line)" },
           pending: { name: "clock", color: "var(--ink3)", bg: "#fff", border: "var(--line2)" },
         };
+        const doneCount = stepDefs.filter((s) => s.status === "done").length;
+        const attention = stepDefs.filter((s) => s.status === "failed" || s.status === "review").length;
+        const outcomeStatus = attention ? "review" : doneCount === 4 ? "done" : "pending";
+        // nodes: documents in, four agents, then the result. step = index into the content below (null = leaves the tab)
+        const docsIn = docsGot({ items }) >= items.filter((x) => x.req).length;
+        const nodes = [
+          { id: "docs", icon: "folder", title: "Documents", caption: `${docsGot({ items })} of ${items.length} received`, status: docsIn ? "done" : "review", step: null },
+          ...stepDefs.map((s, i) => ({ ...s, caption: results[i][3] || word[results[i][2]], step: i })),
+          { id: "outcome", icon: "filecheck", title: "Result", caption: attention ? `${attention} to review` : doneCount === 4 ? "All checks done" : `${doneCount} of 4 done`, status: outcomeStatus, step: 4 },
+        ];
+        const line = (on) => ({ flex: 1, height: 2, borderRadius: 2, background: on ? "var(--g400)" : "var(--line2)" });
+        const waitingCard = (ic, name, sub, msg) => <div className="card pad"><div className="row gap12 mb16"><span className="avatar" style={{ width: 40, height: 40, borderRadius: 12 }}><Icon name={ic} /></span><div><h2>{name}</h2><p className="xs muted">{sub}</p></div><Chip tone="neutral">Pending</Chip></div><div className="banner"><Icon name={ic} /><div>{msg}</div></div></div>;
         return (
           <>
-            {/* Stage selector tabs */}
-            <div className="tabs" role="tablist" aria-label="Processing stage" style={{ marginBottom: 24 }}>
-              {stepDefs.map((s, i) => {
-                const si = stepIcons[s.status];
-                return (
-                  <button key={s.id} type="button" role="tab" aria-selected={activeStep === i}
-                    onClick={() => setActiveStep(i)}
-                    style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{ width: 20, height: 20, borderRadius: "50%", display: "grid", placeItems: "center", background: si.bg, border: `1.5px solid ${si.border}`, color: si.color, flex: "none" }}>
-                      <Icon name={si.name} size={11} stroke={2.5} />
-                    </span>
-                    {s.title}
-                  </button>
-                );
-              })}
-            </div>
+            <section className="card pad-sm" style={{ marginBottom: 20 }} aria-label="End-to-end workflow">
+              <div className="row wrap between" style={{ marginBottom: 14 }}>
+                <div><p className="eyebrow">End-to-end workflow</p><p className="sm sub">Documents in, four AI agents, then the result. Select a stage to see its output.</p></div>
+                <Chip tone={attention ? "warn" : doneCount === 4 ? "ok" : "neutral"}>{doneCount} of 4 checks complete{attention ? ` · ${attention} to review` : ""}</Chip>
+              </div>
+              <nav aria-label="Workflow stages">
+                <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", alignItems: "flex-start" }}>
+                  {nodes.map((s, i) => {
+                    const si = stepIcons[s.status];
+                    const active = s.step !== null && activeStep === s.step;
+                    return (
+                      <li key={s.id} style={{ flex: 1, minWidth: 0 }}>
+                        <button type="button" aria-current={active ? "step" : undefined} onClick={() => (s.step === null ? setTab("Overview") : setActiveStep(s.step))}
+                          style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "6px 4px 8px", borderRadius: 12, background: active ? "var(--g50)" : "transparent", outline: active ? "2px solid var(--g300)" : "none" }}>
+                          <span style={{ width: "100%", display: "flex", alignItems: "center" }} aria-hidden="true">
+                            <span style={i === 0 ? { flex: 1, height: 2 } : line(nodes[i - 1].status === "done")} />
+                            <span style={{ width: 38, height: 38, borderRadius: "50%", display: "grid", placeItems: "center", background: si.bg, border: `1.5px solid ${si.border}`, color: si.color, flex: "none" }}><Icon name={s.icon} size={17} /></span>
+                            <span style={i === nodes.length - 1 ? { flex: 1, height: 2 } : line(s.status === "done")} />
+                          </span>
+                          <span className="b sm" style={{ textAlign: "center" }}>{s.title}</span>
+                          <span className="row gap4 xs" style={{ color: si.color, justifyContent: "center" }}><Icon name={si.name} size={11} stroke={2.5} />{s.caption}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </nav>
+            </section>
 
-            {/* Stage content */}
             {activeStep === 0 && (a.checks[0] === "wait"
-              ? <div className="card pad"><div className="row gap12 mb16"><span className="avatar" style={{ width: 40, height: 40, borderRadius: 12 }}><Icon name="scan" /></span><div><h2>Document Processor</h2><p className="xs muted">Extracted data for {a.name}</p></div><Chip tone="neutral">Pending</Chip></div><div className="banner"><Icon name="scan" /><div>Waiting for documents to be uploaded before extraction can run.</div></div></div>
+              ? waitingCard("scan", "Document Processing", `Extracted data for ${a.name}`, "Waiting for documents to be uploaded before extraction can run.")
               : <Extraction embedded />
             )}
             {activeStep === 1 && (a.checks[1] === "wait"
-              ? <div className="card pad"><div className="row gap12 mb16"><span className="avatar" style={{ width: 40, height: 40, borderRadius: 12 }}><Icon name="compare" /></span><div><h2>Document Validation</h2><p className="xs muted">Field comparison for {a.name}</p></div><Chip tone="neutral">Pending</Chip></div><div className="banner"><Icon name="compare" /><div>Waiting for documents to be uploaded before validation can run.</div></div></div>
+              ? waitingCard("compare", "Document Validation", `Field comparison for ${a.name}`, "Waiting for documents to be uploaded before validation can run.")
               : <DvDetail embedded />
             )}
             {activeStep === 2 && (a.checks[2] === "wait"
-              ? <div className="card pad"><div className="row gap12 mb16"><span className="avatar" style={{ width: 40, height: 40, borderRadius: 12 }}><Icon name="face" /></span><div><h2>Photo Comparison</h2><p className="xs muted">Face match for {a.name}</p></div><Chip tone="neutral">Pending</Chip></div><div className="banner"><Icon name="face" /><div>Waiting for KYC photos to be uploaded before photo comparison can run.</div></div></div>
+              ? waitingCard("face", "Photo Comparison", `Face match for ${a.name}`, "Waiting for KYC photos to be uploaded before photo comparison can run.")
               : <PcDetail embedded />
             )}
             {activeStep === 3 && (
               <div className="col gap16">
-                <div className={`banner${a.visit ? "" : " warn"}`}><Icon name="pin" size={20} /><div>{a.visit ? <><b>Visit assigned</b> to {a.visit.agent} · due {a.visit.due}. Pre-approval property inspection.</> : <><b>No field visit assigned yet.</b> Assign a visit to initiate geo verification.</>}</div></div>
+                <div className={`banner${a.visit ? "" : " warn"}`}><Icon name="pin" size={20} /><div>{a.visit ? <><b>Visit assigned</b> to {a.visit.agent} · due {a.visit.due}. Pre-approval property inspection.</> : <><b>No site photos yet.</b> Upload the geotagged photos to run Geo Tagging.</>}</div></div>
                 {a.visit && (
                   <section className="card pad">
                     <div className="card-h"><h2>Visit details</h2><Chip tone="ok">Assigned</Chip></div>
                     <dl className="kv mt12">
-                      {[["Assigned to", a.visit.agent], ["Due date", a.visit.due]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                      {[["Assigned to", a.visit.agent], ["Due date", a.visit.due], ["Property", a.address]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
                     </dl>
-                    <p className="sm muted mt12">Results are reviewed by the ops supervisor and are not visible to loan agents.</p>
+                    <p className="sm muted mt12">Photos are checked against the property address (500 m radius). The super admin reviews the result on the Geo tagging screen.</p>
                   </section>
                 )}
                 {!a.visit && (
                   <div className="card pad" style={{ borderStyle: "dashed" }}>
-                    <p className="sm sub">A property visit confirms the collateral address. The collector uploads geo-tagged photos during the visit, and the ops supervisor reviews them.</p>
+                    <p className="sm sub">A site visit confirms the collateral address. The loan agent uploads geotagged photos during the visit, and Geo Tagging checks where each one was taken.</p>
                   </div>
                 )}
-                {canAct && <div><Btn icon="pin" onClick={() => openDialog("S-50", { lan: a.lan })}>{a.visit ? "Change visit" : "Assign visit"}</Btn></div>}
+                {canAct && <div className="row wrap gap8"><Btn kind="primary" icon="upload" onClick={() => go("S-28", a.lan)}>Upload site photos</Btn></div>}
               </div>
             )}
             {activeStep === 4 && (
               <div className="col gap16">
                 <section className="card pad">
-                  <div className="card-h"><h2>Result and Status</h2><Chip tone={STAGE_TONE[a.stage]}>{a.stage}</Chip></div>
-                  <dl className="kv mt12">
-                    {[["Application", a.lan], ["Stage", a.stage], ...(a.decision ? [["Decision", `${a.decision.type} · ${money(a.decision.amount)} · ${a.decision.months} months`], ["Decided by", a.decision.by], ["Decided on", a.decision.at]] : []), ["Agent", a.agent], ["Updated", a.updated]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+                  <div className="card-h"><h2>Result</h2><Chip tone={STAGE_TONE[a.stage]}>{a.stage}</Chip></div>
+                  <div className="stack mt12" style={{ gap: 6 }}>
+                    {stepDefs.map((s, i) => (
+                      <button type="button" key={s.id} className="card pad-sm row" style={{ width: "100%" }} onClick={() => setActiveStep(i)}>
+                        <Icon name={s.icon} /><span className="b sm grow" style={{ textAlign: "left" }}>{s.title}</span><span className="xs muted">{results[i][4]}</span><Chip tone={statusMeta[s.status].tone}>{statusMeta[s.status].label}</Chip>
+                      </button>
+                    ))}
+                  </div>
+                  <dl className="kv mt16">
+                    {[["Application", a.lan], ["Stage", a.stage], ["Loan agent", a.agent], ["Updated", a.updated]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
                   </dl>
-                  {a.returned && (
+                  {FUTURE.creditApproval && a.returned && (
                     <div className="banner bad mt12"><Icon name="undo" /><div><b>Returned by {a.returned.by} on {a.returned.at}.</b><br />{a.returned.note}</div></div>
                   )}
-                  {a.stage === "Sent for approval" && <p className="sm muted mt12">Application is with the credit approver. Awaiting their decision.</p>}
-                  {a.stage === "Approved" && <p className="sm muted mt12">Application approved. Record the offer and disbursement to proceed.</p>}
-                  {a.stage === "Disbursed" && <p className="sm muted mt12">Loan has been disbursed to the customer.</p>}
-                  {a.stage === "Rejected" && <p className="sm muted mt12">Application was rejected by the credit approver.</p>}
                   <div className="row wrap gap8 mt16">
-                    {canAct && ["Under review", "Documents pending"].includes(a.stage) && <Btn kind="primary" icon="send" onClick={() => setModal("send")}>Send for approval</Btn>}
-                    {canAct && ["Approved", "Offer sent"].includes(a.stage) && <Btn kind="primary" icon="filecheck" onClick={() => go("S-53", a.lan)}>Record offer and disbursement</Btn>}
+                    {FUTURE.creditApproval && canAct && ["Under review", "Documents pending"].includes(a.stage) && <Btn kind="primary" icon="send" onClick={() => setModal("send")}>Send for approval</Btn>}
+                    {FUTURE.creditApproval && canAct && ["Approved", "Offer sent"].includes(a.stage) && <Btn kind="primary" icon="filecheck" onClick={() => go("S-53", a.lan)}>Record offer and disbursement</Btn>}
                   </div>
                 </section>
               </div>
@@ -4038,7 +4074,7 @@ function ApplicationDetail({ forceLan }) {
     </>
   );
 }
-function ApplicationDetail48() { return <ApplicationDetail forceLan="LA-2026-00427" />; }
+function ApplicationDetail48() { return <ApplicationDetail variant="s48" />; }
 
 /* ── S-53 Offer and disbursement ── */
 function OfferDisbursement() {
@@ -4100,7 +4136,7 @@ function Notifications() {
         return (
           <section key={day} style={{ marginBottom: 20 }}><p className="eyebrow" style={{ marginBottom: 8 }}>{day}</p>
             <div className="stack" style={{ gap: 6 }}>{rows.map((n) => (
-              <button type="button" key={n.id} className="rowcard" style={{ gridTemplateColumns: "40px 1fr auto 18px", background: n.unread ? "var(--g50)" : "#fff" }} onClick={() => { markRead(n.id); go(n.to, n.lan); }}>
+              <button type="button" key={n.id} className="rowcard" style={{ gridTemplateColumns: "40px 1fr auto 18px", background: n.unread ? "var(--g50)" : "#fff" }} onClick={() => { markRead(n.id); go(n.to, n.lan, undefined, n.meta); }}>
                 <span className={`chip ${n.tone}`} style={{ width: 36, height: 36, padding: 0, justifyContent: "center", borderRadius: 12 }}><Icon name={n.icon} size={16} /></span>
                 <span><span className="b" style={{ display: "block" }}>{n.title}{n.unread && <span className="sr-only"> (unread)</span>}</span><span className="xs muted">{n.text}</span></span>
                 <span className="xs muted num">{n.when}{n.unread && <span aria-hidden="true" style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "var(--g600)", marginLeft: 8 }} />}</span>
@@ -4143,7 +4179,12 @@ function CustomerRequestEmail() {
 /* ───────────────────────── v1.1 CREDIT, FIELD AND CUSTOMER FLOWS ───────────────────────── */
 
 function reviewFor(a) {
-  if (REVIEWS[a.lan]) return REVIEWS[a.lan];
+  if (REVIEWS[a.lan]) {
+    const base = REVIEWS[a.lan];
+    const rule = PRODUCT_RULES[a.product];
+    const rate = a.proposedRate ?? base.proposedRate ?? base.rate;
+    return { ...base, rate, proposedRate: rate, minRate: base.minRate ?? rule?.minRate ?? rate - 2, maxRate: base.maxRate ?? rule?.maxRate ?? rate + 2 };
+  }
   const prod = SEED_PRODUCTS.find((p) => p.name === a.product) || SEED_PRODUCTS[1];
   const rate = parseFloat(prod.rate);
   const minRate = PRODUCT_RULES[a.product]?.minRate ?? rate - 2;
@@ -4151,7 +4192,7 @@ function reviewFor(a) {
   const bad = a.checks.filter((c) => c === "bad").length;
   return { name: a.name, product: a.product, amount: a.amount, years: parseInt(a.term, 10) || 3, rate: a.proposedRate ?? rate, proposedRate: a.proposedRate ?? rate, minRate, maxRate, flat: /flat/.test(prod.rate || ""), income: Math.round(a.amount / 40) + 4000, employer: "From the application documents", asset: ["Collateral", a.product === "Home loan" ? "Residential property" : "None"], by: a.agent, wait: 2, checks: a.checks, flag: a.note,
     summary: bad ? "Some agent checks failed and are still open. Review them before you decide, or send the application back with items to fix." : "Agent checks finished. Review the evidence, then record your decision.",
-    evidence: [["scan", "Document Processor", `${docsGot(a)} documents extracted`, "ok", "Done", "S-18"], ["compare", "Document Validation", "Jobs run on this application", a.checks[1], a.checks[1] === "bad" ? "Fail" : "Pass", "S-20"], ["face", "Photo Comparison", "KYC photos compared", a.checks[2], a.checks[2] === "bad" ? "Fail" : "Pass", "S-24"]], docs: ["Loan application form", "NRIC"] };
+    evidence: [["scan", "Document Processing", `${docsGot(a)} documents extracted`, "ok", "Done", "S-18"], ["compare", "Document Validation", "Jobs run on this application", a.checks[1], a.checks[1] === "bad" ? "Fail" : "Pass", "S-20"], ["face", "Photo Comparison", "KYC photos compared", a.checks[2], a.checks[2] === "bad" ? "Fail" : "Pass", "S-24"]], docs: ["Loan application form", "NRIC"] };
 }
 
 function ApprovalQueue() {
@@ -4183,7 +4224,11 @@ function CreditReview() {
   const { go, lan, apps, openDialog } = useApp();
   const a = apps.find((x) => x.lan === lan && (x.stage === "Sent for approval" || x.decision)) || apps.find((x) => x.stage === "Sent for approval") || apps.find((x) => x.lan === "LA-2026-00402");
   const r = reviewFor(a);
-  const emi = instalment(r.amount, r.rate, r.years, r.flat);
+  const [rateIn, setRateIn] = useState(String(r.rate));
+  const rateNum = parseFloat(rateIn);
+  const rateBad = !(rateNum >= r.minRate && rateNum <= r.maxRate);
+  const liveRate = rateBad ? r.rate : rateNum;
+  const emi = instalment(r.amount, liveRate, r.years, r.flat);
   const [note, setNote] = useState("");
   const [notes, setNotes] = useState([]);
   const [preview, setPreview] = useState(null);
@@ -4212,7 +4257,7 @@ function CreditReview() {
             <div className="card-h"><h2>Key application data</h2></div>
             <div className="row wrap gap24">
               <Ring size={104} width={10} value={(emi / r.income) * 100} label="This instalment as a share of income">{Math.round((emi / r.income) * 100)}%</Ring>
-              <dl className="kv grow" style={{ minWidth: 260, margin: 0 }}>{[["Monthly income", money(r.income)], ["Est. instalment", money(emi) + " / month"], ["Requested", `${money(r.amount)} · ${r.years * 12} months`], ["Rate", `${r.rate.toFixed(2)}%${r.flat ? " flat" : ""}`], ["Employer", r.employer], r.asset].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
+              <dl className="kv grow" style={{ minWidth: 260, margin: 0 }}>{[["Monthly income", money(r.income)], ["Est. instalment", money(emi) + " / month"], ["Requested", `${money(r.amount)} · ${r.years * 12} months`], ["Rate (% p.a.)", <div key="rate"><div className="row" style={{ gap: 8 }}><Input type="number" aria-label="Interest rate, percent per year" value={rateIn} step="0.01" min={r.minRate} max={r.maxRate} style={{ width: 96 }} onChange={setRateIn} />{r.flat && <span className="xs muted">flat</span>}{rateNum !== r.proposedRate && !rateBad && <Btn size="sm" kind="ghost" onClick={() => setRateIn(String(r.proposedRate))}>Reset</Btn>}</div><div className={`xs ${rateBad ? "" : "muted"}`} style={rateBad ? { color: "var(--red, #b3261e)" } : undefined}>{rateBad ? `Enter a rate between ${r.minRate.toFixed(2)}% and ${r.maxRate.toFixed(2)}%.` : `Allowed ${r.minRate.toFixed(2)}%–${r.maxRate.toFixed(2)}% · Proposed ${r.proposedRate.toFixed(2)}%`}</div></div>], ["Employer", r.employer], r.asset].map(([k, x]) => <div key={k}><dt>{k}</dt><dd>{x}</dd></div>)}</dl>
             </div>
             <p className="xs muted mt12">The ring shows this instalment as a share of income. It is not TDSR, which also counts other debts.</p>
           </section>
@@ -4226,8 +4271,8 @@ function CreditReview() {
               <div className="mt12" role="status"><Chip tone="warn">Sent back to {a.agent}</Chip><p className="sm sub mt8">It returns to you when they send it for approval again.</p></div>
             ) : (
               <div className="col mt12">
-                <Btn kind="primary" size="lg" icon="check" block onClick={() => openDialog("S-56", { lan: a.lan, mode: "Approve" })}>Approve</Btn>
-                <Btn block icon="list" onClick={() => openDialog("S-56", { lan: a.lan, mode: "Approve with conditions" })}>Approve with conditions</Btn>
+                <Btn kind="primary" size="lg" icon="check" block onClick={() => openDialog("S-56", { lan: a.lan, mode: "Approve", rate: liveRate })}>Approve</Btn>
+                <Btn block icon="list" onClick={() => openDialog("S-56", { lan: a.lan, mode: "Approve with conditions", rate: liveRate })}>Approve with conditions</Btn>
                 <Btn block icon="undo" onClick={() => openDialog("S-55", { lan: a.lan })}>Send back to loan agent</Btn>
                 <Btn kind="danger" block icon="x" onClick={() => openDialog("S-56", { lan: a.lan, mode: "Reject" })}>Reject</Btn>
               </div>
@@ -4276,15 +4321,15 @@ function SendBackDialog({ onClose, lan }) {
 }
 
 /* ── S-56 Record credit decision (dialog) ── */
-function DecisionDialog({ onClose, lan, mode = "Approve" }) {
+function DecisionDialog({ onClose, lan, mode = "Approve", rate }) {
   const { apps, patchApp, toast, portalSettings, notify } = useApp();
   const a = apps.find((x) => x.lan === lan) || apps.find((x) => x.lan === "LA-2026-00402");
   const r = reviewFor(a);
   const [m, setM] = useState(mode);
   const [amount, setAmount] = useState(r.amount);
   const [months, setMonths] = useState(r.years * 12);
-  const [finalRate, setFinalRate] = useState(r.proposedRate ?? r.rate);
-  const [rateModified, setRateModified] = useState(false);
+  const [finalRate, setFinalRate] = useState(rate ?? r.proposedRate ?? r.rate);
+  const [rateModified, setRateModified] = useState(rate != null && rate !== (r.proposedRate ?? r.rate));
   const [rateReason, setRateReason] = useState("");
   const [conds, setConds] = useState(m === "Approve with conditions" ? ["Original passport sighted in branch before disbursement"] : []);
   const [cond, setCond] = useState("");
@@ -4363,7 +4408,7 @@ function AssignedVisits() {
         ))}
         {!shown.length && <Empty icon="calendar" title="Nothing here">No visits with this status.</Empty>}
       </div>
-      <p className="xs muted mt12">You see your visits and upload history only. Geo Verification results go to the ops supervisor.</p>
+      <p className="xs muted mt12">You see your visits and upload history only. Geo Tagging results go to the ops supervisor.</p>
     </>
   );
 }
@@ -4571,61 +4616,112 @@ function LinkExpired() {
 }
 
 
+/** Super admin result screens show nothing until an application number is entered or picked. */
+const LAN_PRESETS = ["LA-2026-00418", "LA-2026-00427", "LA-2026-00389", "LA-2026-00402", "LA-2026-00377"];
+function LanSearch({ to, title, sub }) {
+  const { go, apps } = useApp();
+  const [v, setV] = useState("");
+  const [err, setErr] = useState("");
+  const saved = LAN_PRESETS.map((l) => [l, apps.find((x) => x.lan === l)?.name]).filter(([, n]) => n);
+  const submit = (raw) => {
+    const l = (raw ?? v).trim().toUpperCase();
+    if (!l) { setErr("Enter an application number, or pick a saved one below."); return; }
+    if (!apps.some((x) => x.lan === l)) { setErr(`No application found for ${l}.` ); return; }
+    go(to, l, undefined, { searched: true });
+  };
+  return (
+    <>
+      <PageHead title={title} sub={sub} />
+      <ReadOnlyNote />
+      <section className="card pad" style={{ maxWidth: 640 }}>
+        <h2>Which application?</h2>
+        <form className="row mt12" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          <input className="input mono" list="lan-options" aria-label="Loan application number" placeholder="LA-2026-00418" value={v} onChange={(e) => { setV(e.target.value); setErr(""); }} />
+          <datalist id="lan-options">{apps.map((x) => <option key={x.lan} value={x.lan}>{x.name}</option>)}</datalist>
+          <button type="submit" className="btn btn-primary"><Icon name="search" size={15} />View results</button>
+        </form>
+        {err && <p className="errtext mt8" role="alert">{err}</p>}
+        <p className="eyebrow mt24">Saved applications</p>
+        <div className="row wrap gap6 mt8" role="group" aria-label="Saved applications">
+          {saved.map(([l, n]) => <button type="button" key={l} className="filter" onClick={() => { setV(l); submit(l); }}><span className="mono">{l}</span><span className="muted">{n}</span></button>)}
+        </div>
+      </section>
+    </>
+  );
+}
+function lanGated(Comp, to, title, sub) {
+  return function Gated() {
+    const { meta, lan, go } = useApp();
+    if (!meta?.searched) return <LanSearch to={to} title={title} sub={sub} />;
+    return (
+      <>
+        <div className="row wrap gap6" style={{ marginBottom: 14 }}><span className="xs muted">Showing</span><span className="tag mono">{lan}</span><Btn size="sm" kind="ghost" icon="search" onClick={() => go(to, undefined, undefined, null)}>Change application</Btn></div>
+        <Comp />
+      </>
+    );
+  };
+}
+const DocProcessingResult = lanGated(Extraction, "S-19", "Document processing", "Enter an application number to see what was extracted from its documents.");
+const DocValidationResult = lanGated(DvDetail, "S-21", "Document validation", "Enter an application number to see its field-by-field comparison.");
+const PhotoComparisonResult = lanGated(PcDetail, "S-25", "Photo comparison", "Enter an application number to see its face-match scores.");
+const GeoTaggingResult = lanGated(GeoDetail, "S-31", "Geo tagging", "Enter an application number to see where its site photos were taken.");
+const GeoTaggingSearch = () => <LanSearch to="S-31" title="Geo tagging" sub="Enter an application number to see where its site photos were taken." />;
+
 /* ───────────────────────── 8. SCREEN REGISTRY AND ROOT ───────────────────────── */
 
 // id: [title, component, roles allowed (first is the default), area, options]
 // options: bare (no app shell) · dialog + parent (opens over its parent screen) · lan (default sample application)
-const SCREENS = {
+const ALL_SCREENS = {
   "S-01": ["Sign in", SignIn, [], "Access", { bare: true }],
   "S-02": ["Tenant portfolio", Tenants, ["platform"], "Platform admin"],
   "S-03": ["New tenant", NewTenant, ["platform"], "Platform admin"],
-  "S-04": ["Team", Team, ["admin"], "Tenant admin"],
-  "S-05": ["Roles and access", Roles, ["admin"], "Tenant admin"],
-  "S-06": ["Loan products", Products, ["admin"], "Tenant admin"],
-  "S-07": ["LOS integration", LosIntegration, ["admin"], "Tenant admin"],
-  "S-08": ["Document types", DocTypes, ["admin"], "Tenant admin"],
-  "S-09": ["Edit document type", EditDocType, ["admin"], "Tenant admin"],
-  "S-10": ["Agent settings", AgentSettings, ["admin"], "Tenant admin"],
-  "S-11": ["Email templates", EmailTemplates, ["admin"], "Tenant admin"],
-  "S-12": ["Audit log", AuditLog, ["admin", "supervisor"], "Tenant admin"],
+  "S-04": ["Team", Team, ["admin"], "Super admin"],
+  "S-05": ["Roles and access", Roles, ["admin"], "Super admin"],
+  "S-06": ["Loan products", Products, ["admin"], "Super admin"],
+  "S-07": ["LOS integration", LosIntegration, ["admin"], "Super admin"],
+  "S-08": ["Document types", DocTypes, ["admin", "agent"], "Configuration"],
+  "S-09": ["Edit document type", EditDocType, ["admin", "agent"], "Configuration"],
+  "S-10": ["Agent settings", AgentSettings, ["admin"], "Super admin"],
+  "S-11": ["Email templates", EmailTemplates, ["admin"], "Super admin"],
+  "S-12": ["Audit log", AuditLog, ["admin"], "Super admin"],
   "S-13": ["Loan agent home", LoanHome, ["agent"], "Loan agent"],
   "S-14": ["Loan applications", Applications, ["agent", "approver"], "Loan agent"],
   "S-15": ["Application pipeline", Pipeline, ["agent", "approver"], "Loan agent"],
-  "S-16": ["New loan application (full form)", NewApplication, ["agent"], "Loan agent"],
+  "S-16": ["New loan application", NewApplication, ["agent"], "Loan agent"],
   "S-17": ["Application detail", ApplicationDetail, ["agent", "approver"], "Loan agent", { lan: "LA-2026-00418" }],
-  "S-18": ["Document Processor results", IdpList, ["agent", "approver"], "AI agents"],
-  "S-19": ["Extracted data", Extraction, ["agent", "approver"], "AI agents", { lan: "LA-2026-00418" }],
+  "S-18": ["Document Processing results", IdpList, ["agent", "approver"], "AI agents"],
+  "S-19": ["Extracted data", DocProcessingResult, ["admin"], "AI agent results", { lan: "LA-2026-00418" }],
   "S-20": ["Validation results", DvResults, ["agent", "approver"], "AI agents"],
-  "S-21": ["Validation for one LAN", DvDetail, ["agent", "approver"], "AI agents", { lan: "LA-2026-00418" }],
-  "S-22": ["Comparison jobs", DvJobs, ["agent", "approver"], "AI agents"],
-  "S-23": ["New comparison job", NewJob, ["agent"], "AI agents"],
+  "S-21": ["Validation for one LAN", DocValidationResult, ["admin"], "AI agent results", { lan: "LA-2026-00418" }],
+  "S-22": ["Comparison jobs", DvJobs, ["agent", "admin"], "Configuration"],
+  "S-23": ["New comparison job", NewJob, ["agent"], "Configuration"],
   "S-24": ["Photo Comparison results", PcList, ["agent", "approver"], "AI agents"],
-  "S-25": ["Photo comparison for one LAN", PcDetail, ["agent", "approver"], "AI agents", { lan: "LA-2026-00418" }],
+  "S-25": ["Photo comparison for one LAN", PhotoComparisonResult, ["admin"], "AI agent results", { lan: "LA-2026-00418" }],
   "S-26": ["Approval queue", ApprovalQueue, ["approver"], "Credit approver"],
   "S-27": ["Credit review", CreditReview, ["approver"], "Credit approver", { lan: "LA-2026-00402" }],
-  "S-28": ["Upload property images", UploadPhotos, ["collector", "agent"], "Field and Geo"],
+  "S-28": ["Upload property images", UploadPhotos, ["collector", "agent"], "Loan agent"],
   "S-29": ["My uploads", MyUploads, ["collector"], "Field and Geo"],
-  "S-30": ["Geo Verification results", GeoList, ["supervisor", "agent", "approver"], "Field and Geo"],
-  "S-31": ["Geo result for one LAN", GeoDetail, ["supervisor", "agent", "approver"], "Field and Geo"],
+  "S-30": ["Geo Tagging results", GeoTaggingSearch, ["admin"], "AI agent results"],
+  "S-31": ["Geo result for one LAN", GeoTaggingResult, ["admin"], "AI agent results"],
   "S-32": ["Customer home", CustomerHome, ["customer"], "Customer portal", { lan: "LA-2026-00418" }],
   "S-33": ["Customer document upload", CustomerUpload, ["customer"], "Customer portal", { lan: "LA-2026-00418" }],
   "S-34": ["Application assistant", Assistant, ["customer"], "Customer portal", { lan: "LA-2026-00418" }],
-  "S-35": ["Invite user (dialog)", null, ["admin"], "Tenant admin", { dialog: true, parent: "S-04" }],
-  "S-36": ["Staff invite email", StaffInviteEmail, ["admin"], "Tenant admin"],
+  "S-35": ["Invite user (dialog)", null, ["admin"], "Super admin", { dialog: true, parent: "S-04" }],
+  "S-36": ["Staff invite email", StaffInviteEmail, ["admin"], "Super admin"],
   "S-37": ["Activate account", ActivateAccount, [], "Access", { bare: true }],
   "S-38": ["Reset password", ResetPassword, [], "Access", { bare: true }],
   "S-39": ["My profile", Profile, ["admin", "agent", "approver", "collector", "supervisor"], "Account"],
-  "S-40": ["Workspace setup", WorkspaceSetup, ["admin"], "Tenant admin"],
-  "S-41": ["Edit user (dialog)", null, ["admin"], "Tenant admin", { dialog: true, parent: "S-04" }],
-  "S-42": ["Branches", Branches, ["admin"], "Tenant admin"],
-  "S-43": ["Customer portal and notifications", PortalSettings, ["admin"], "Tenant admin"],
+  "S-40": ["Workspace setup", WorkspaceSetup, ["admin"], "Super admin"],
+  "S-41": ["Edit user (dialog)", null, ["admin"], "Super admin", { dialog: true, parent: "S-04" }],
+  "S-42": ["Branches", Branches, ["admin"], "Super admin"],
+  "S-43": ["Customer portal and notifications", PortalSettings, ["admin"], "Super admin"],
   "S-44": ["Reports", Reports, ["admin", "supervisor"], "Insights"],
   "S-45": ["New loan application (quick create)", QuickCreate, ["agent"], "Loan agent"],
   "S-46": ["Application created", AppCreated, ["agent"], "Loan agent"],
   "S-47": ["Request supporting documents (dialog)", null, ["agent"], "Loan agent", { dialog: true, parent: "S-46", lan: "LA-2026-00426" }],
   "S-48": ["Application detail, documents pending", ApplicationDetail48, ["agent", "approver"], "Loan agent", { lan: "LA-2026-00427" }],
   "S-49": ["Request re-upload (dialog)", null, ["agent"], "Loan agent", { dialog: true, parent: "S-17", lan: "LA-2026-00418" }],
-  "S-50": ["Assign property visit (dialog)", null, ["agent", "supervisor"], "Loan agent", { dialog: true, parent: { agent: "S-17", supervisor: "S-30" }, lan: "LA-2026-00418" }],
+  "S-50": ["Assign property visit (dialog)", null, ["agent", "admin"], "Loan agent", { dialog: true, parent: { agent: "S-17", admin: "S-30" }, lan: "LA-2026-00418" }],
   "S-51": ["Reassign loan agent (dialog)", null, ["agent"], "Loan agent", { dialog: true, parent: "S-17", lan: "LA-2026-00418" }],
   "S-52": ["Withdraw or cancel (dialog)", null, ["agent"], "Loan agent", { dialog: true, parent: "S-48", lan: "LA-2026-00427" }],
   "S-53": ["Offer and disbursement", OfferDisbursement, ["agent"], "Loan agent", { lan: "LA-2026-00366" }],
@@ -4637,9 +4733,23 @@ const SCREENS = {
   "S-59": ["Customer: verify email", CustomerVerify, ["customer"], "Customer portal", { bare: true, lan: "LA-2026-00427" }],
   "S-60": ["Customer: set password and consent", CustomerSetPassword, ["customer"], "Customer portal", { bare: true, lan: "LA-2026-00427" }],
   "S-61": ["Customer: link expired", LinkExpired, ["customer"], "Customer portal", { bare: true }],
-  "S-62": ["Edit loan product", EditProduct, ["admin"], "Tenant admin"],
+  "S-62": ["Edit loan product", EditProduct, ["admin"], "Super admin"],
   "S-63": ["Role management", PlatformRoles, ["platform"], "Platform"],
 };
+
+// Screens kept for later but switched off in this release. A screen is also hidden automatically when none of
+// the roles that may open it is in ACTIVE_ROLES (approver, collector, supervisor, customer, platform screens).
+const HIDDEN_SCREENS = new Set([
+  "S-18", "S-20", "S-24", // agent result lists: replaced by the Workflow tab (loan agent) and S-19 / S-21 / S-25 (super admin)
+  "S-53", // offer and disbursement: after the S-52 boundary
+  "S-15", "S-45", "S-46", "S-47", "S-58", // pipeline is now a toggle on S-14; quick create and document requests removed
+  "S-39", // my profile
+  "S-49", "S-50", // re-upload request and assign property visit
+  "S-37", "S-40", "S-05", "S-07", "S-43", "S-11", // super admin: not needed in the current flow
+]);
+const isHidden = (id, roles) => HIDDEN_SCREENS.has(id) || (roles.length > 0 && !roles.some((r) => ACTIVE_ROLES.includes(r)));
+const SCREENS = Object.fromEntries(Object.entries(ALL_SCREENS).filter(([id, e]) => !isHidden(id, e[2])).map(([id, e]) => [id, [e[0], e[1], e[2].filter((r) => ACTIVE_ROLES.includes(r)), ...e.slice(3)]]));
+export const HIDDEN_SCREEN_IDS = Object.keys(ALL_SCREENS).filter((id) => !SCREENS[id]);
 const IDS = Object.keys(SCREENS);
 const DIALOGS = { "S-35": InviteUserDialog, "S-41": EditUserDialog, "S-47": RequestDocsDialog, "S-49": ReuploadDialog, "S-50": AssignVisitDialog, "S-51": ReassignDialog, "S-52": WithdrawDialog, "S-55": SendBackDialog, "S-56": DecisionDialog };
 const fromHash = () => { const m = typeof window !== "undefined" && window.location.hash.match(/S-\d\d/); return m && SCREENS[m[0]] ? m[0] : "S-01"; };
@@ -4687,12 +4797,12 @@ function ReviewNavigator() {
   const [theming, setTheming] = useState(false);
   const [view, setView] = useState("flow");
   const [pick, setPick] = useState(role);
-  const flow = ROLE_FLOWS[role] || [];
+  const flow = (ROLE_FLOWS[role] || []).filter((id) => SCREENS[id]);
   const here = dialog?.id || screen;
   const i = flow.indexOf(here);
   const areas = [...new Set(IDS.map((id) => SCREENS[id][3]))];
   const step = (n) => go(flow[i < 0 ? 0 : i + n], undefined, role);
-  const flowOf = ROLE_FLOWS[pick] || [];
+  const flowOf = (ROLE_FLOWS[pick] || []).filter((id) => SCREENS[id]);
   return (
     <>
       <div className="proto" role="navigation" aria-label="Prototype screen navigator">
@@ -4704,13 +4814,13 @@ function ReviewNavigator() {
       {theming && <ThemePanel onClose={() => setTheming(false)} />}
       {open && (
         <Overlay variant="drawer" title="Screens" sub="Design review navigator. Not part of the product." onClose={() => setOpen(false)}>
-          <Seg block label="Navigator view" value={view} onChange={setView} options={[{ value: "flow", label: "Flow by role" }, { value: "all", label: "All 62 screens" }]} />
+          <Seg block label="Navigator view" value={view} onChange={setView} options={[{ value: "flow", label: "Flow by role" }, { value: "all", label: `All ${IDS.length} screens` }]} />
           {view === "flow" ? (
             <>
               <div className="row wrap gap6 mt16" role="group" aria-label="Role">
                 {ROLE_ORDER.map((r) => <button type="button" key={r} className="filter" aria-pressed={pick === r} onClick={() => setPick(r)}>{ROLES[r].label}</button>)}
               </div>
-              <p className="xs muted mt12">{flowOf.length} screens a {ROLES[pick].label.toLowerCase()} meets, in order. Dialogs open over their parent screen.</p>
+              <p className="xs muted mt12">{flowOf.length} screens a {ROLES[pick].label.toLowerCase()} meets, in order. Dialogs open over their parent screen. {HIDDEN_SCREEN_IDS.length} more screens are hidden for a later release.</p>
               <ol className="stack mt12" style={{ listStyle: "none", padding: 0, gap: 4 }}>
                 {flowOf.map((id, n) => (
                   <li key={id}><button type="button" className="row" style={{ width: "100%", padding: "8px 10px", borderRadius: 10, background: id === here && pick === role ? "var(--g100)" : undefined }} onClick={() => { go(id, undefined, pick); setOpen(false); }}>
@@ -4741,7 +4851,7 @@ function loadTheme() {
 }
 
 export default function CredOps() {
-  const [state, setState] = useState(() => { const screen = fromHash(); const o = SCREENS[screen][4] || {}; return { screen, role: SCREENS[screen][2][0] || "agent", lan: o.lan || "LA-2026-00418", dialog: null, meta: null }; });
+  const [state, setState] = useState(() => { const id = fromHash(); const o = SCREENS[id][4] || {}; return navigate({ role: SCREENS[id][2][0] || "agent", lan: o.lan || "LA-2026-00418" }, id, undefined, SCREENS[id][2][0] || "agent"); });
   const [toasts, setToasts] = useState([]);
   const [theme, setThemeState] = useState(loadTheme);
   const [apps, setApps] = useState(SEED_APPS);
